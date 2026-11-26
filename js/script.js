@@ -2,7 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'agl_shipments_v1';
-  const TICK_MS = 8000; // demo simulation step interval
+  const TICK_MS = null; // Manual tracking only
 
   const STAGES = [
     'Shipment Registered',
@@ -43,8 +43,6 @@
   ];
 
 
-  // Standard sea-freight corridor supplied for Amsterdam to King Abdulaziz Port, Dammam.
-  // Coordinates are illustrative route points, not a live vessel/AIS track.
   const AMSTERDAM_DAMMAM_ROUTE = [
   {
     "name": "Port of Amsterdam",
@@ -239,7 +237,7 @@
         trackingState: 'ACTIVE',
         status: 'In International Transit',
         transportMethod: 'Sea',
-        description: 'Sea freight shipment from Amsterdam to King Abdulaziz Port, Dammam (demo tracking record)',
+        description: 'Sea freight shipment from Amsterdam to King Abdulaziz Port, Dammam (amsterdam tracking record)',
         senderCountry: 'Netherlands',
         destinationCountry: 'Saudi Arabia',
         originCity: 'Amsterdam',
@@ -254,112 +252,12 @@
         pauseInfo: null,
         simulated: true,
         timeline: [
-          { stage: 'Shipment Registered', dateTime: now - 6 * day, location: 'Amsterdam, Netherlands', note: 'Demo shipment record created', status: 'completed' },
+          { stage: 'Shipment Registered', dateTime: now - 6 * day, location: 'Amsterdam, Netherlands', note: 'Amsterdam shipment record created', status: 'completed' },
           { stage: 'Package Received', dateTime: now - 5 * day - 8 * hr, location: 'Port of Amsterdam', note: 'Cargo received at origin port', status: 'completed' },
           { stage: 'Departed Origin Country', dateTime: now - 5 * day, location: 'Port of Amsterdam', note: 'Departure date used to calculate the approximate 30-day delivery estimate', status: 'completed' },
           { stage: 'In International Transit', dateTime: now - 3 * hr, location: 'Port Said, Egypt', note: 'Illustrative milestone. Route position is simulated, not live vessel tracking.', status: 'current' }
         ]
       },
-      {
-        trackingNumber: 'AGL11502938475',
-        trackingState: 'ACTIVE',
-        status: 'In International Transit',
-        transportMethod: 'Air',
-        description: 'Commercial electronics — 42 cartons of consumer devices (simulated demo cargo)',
-        senderCountry: 'China',
-        destinationCountry: 'United States',
-        originCity: 'Shanghai',
-        destinationCity: 'Los Angeles',
-        origin:      { name: 'Shanghai, China', lat: 31.2304, lng: 121.4737 },
-        destination: { name: 'Los Angeles, USA', lat: 34.0522, lng: -118.2437 },
-        route: [
-          { name: 'Shanghai, China',             lat: 31.2304, lng: 121.4737 },
-          { name: 'North Pacific (simulated)',   lat: 48.5000, lng: 178.0000 },
-          { name: 'Central Pacific (simulated)', lat: 42.0000, lng: -152.0000 },
-          { name: 'Los Angeles, USA',            lat: 34.0522, lng: -118.2437 }
-        ],
-        routeIndex: 1,
-        currentLocation: { name: 'North Pacific (simulated)', lat: 48.5000, lng: 178.0000, updatedAt: now - 2 * hr },
-        dateShipped: now - 3 * day,
-        estimatedDelivery: now + 2 * day,
-        pauseInfo: null,
-        simulated: true,
-        timeline: [
-          { stage: 'Shipment Registered',          dateTime: now - 4 * day, location: 'Shanghai, China',                 note: 'Waybill created by sender',            status: 'completed' },
-          { stage: 'Package Received',             dateTime: now - 3 * day - 12 * hr, location: 'Shanghai, China',       note: 'Collected from sender facility',       status: 'completed' },
-          { stage: 'Processing at Origin Country', dateTime: now - 3 * day, location: 'Shanghai Pudong Cargo Hub',       note: 'Export security screening completed',  status: 'completed' },
-          { stage: 'Departed Origin Country',      dateTime: now - 2 * day - 6 * hr, location: 'Shanghai Pudong Intl Airport', note: 'Flight departed origin',          status: 'completed' },
-          { stage: 'In International Transit',     dateTime: now - 2 * hr, location: 'North Pacific (simulated position)', note: 'Airborne — position simulated, not live GPS', status: 'current' }
-        ]
-      },
-      {
-        trackingNumber: 'AGL77192833456',
-        trackingState: 'ACTIVE',
-        status: 'In International Transit',
-        transportMethod: 'Sea',
-        description: 'Industrial machinery parts — 2 x 40ft containers (simulated demo cargo)',
-        senderCountry: 'Netherlands',
-        destinationCountry: 'United States',
-        originCity: 'Rotterdam',
-        destinationCity: 'New York',
-        origin:      { name: 'Rotterdam, Netherlands', lat: 51.9244, lng: 4.4777 },
-        destination: { name: 'New York, USA',          lat: 40.7128, lng: -74.0060 },
-        route: [
-          { name: 'Rotterdam, Netherlands',    lat: 51.9244, lng: 4.4777 },
-          { name: 'English Channel (simulated)', lat: 49.9000, lng: -2.5000 },
-          { name: 'Mid-Atlantic (simulated)',  lat: 50.5000, lng: -30.0000 },
-          { name: 'New York, USA',             lat: 40.7128, lng: -74.0060 }
-        ],
-        routeIndex: 2,
-        currentLocation: { name: 'Mid-Atlantic (simulated)', lat: 50.5000, lng: -30.0000, updatedAt: now - 5 * hr },
-        dateShipped: now - 9 * day,
-        estimatedDelivery: now + 6 * day,
-        pauseInfo: null,
-        simulated: true,
-        timeline: [
-          { stage: 'Shipment Registered',          dateTime: now - 12 * day, location: 'Rotterdam, Netherlands',  note: 'Booking confirmed',                 status: 'completed' },
-          { stage: 'Package Received',             dateTime: now - 11 * day, location: 'Rotterdam, Netherlands',  note: 'Containers gated in at terminal',   status: 'completed' },
-          { stage: 'Processing at Origin Country', dateTime: now - 10 * day, location: 'Port of Rotterdam',       note: 'Loaded on vessel',                  status: 'completed' },
-          { stage: 'Departed Origin Country',      dateTime: now - 9 * day,  location: 'Port of Rotterdam',       note: 'Vessel departed',                   status: 'completed' },
-          { stage: 'In International Transit',     dateTime: now - 5 * hr,   location: 'Mid-Atlantic (simulated position)', note: 'Vessel at sea — position simulated', status: 'current' }
-        ]
-      },
-      {
-        trackingNumber: 'AGL99812047563',
-        trackingState: 'DELIVERED',
-        status: 'Delivered',
-        transportMethod: 'Road',
-        description: 'Automotive spare parts — 18 pallets (simulated demo cargo)',
-        senderCountry: 'Germany',
-        destinationCountry: 'Spain',
-        originCity: 'Berlin',
-        destinationCity: 'Madrid',
-        origin:      { name: 'Berlin, Germany', lat: 52.5200, lng: 13.4050 },
-        destination: { name: 'Madrid, Spain',   lat: 40.4168, lng: -3.7038 },
-        route: [
-          { name: 'Berlin, Germany',  lat: 52.5200, lng: 13.4050 },
-          { name: 'Frankfurt, Germany', lat: 50.1109, lng: 8.6821 },
-          { name: 'Lyon, France',     lat: 45.7640, lng: 4.8357 },
-          { name: 'Madrid, Spain',    lat: 40.4168, lng: -3.7038 }
-        ],
-        routeIndex: 3,
-        currentLocation: { name: 'Madrid, Spain', lat: 40.4168, lng: -3.7038, updatedAt: now - 1 * day },
-        dateShipped: now - 6 * day,
-        estimatedDelivery: now - 1 * day,
-        pauseInfo: null,
-        simulated: true,
-        timeline: [
-          { stage: 'Shipment Registered',          dateTime: now - 7 * day, location: 'Berlin, Germany',  note: 'Waybill created by sender',        status: 'completed' },
-          { stage: 'Package Received',             dateTime: now - 6 * day - 6 * hr, location: 'Berlin, Germany', note: 'Collected by line-haul driver', status: 'completed' },
-          { stage: 'Processing at Origin Country', dateTime: now - 6 * day, location: 'Berlin Hub',       note: 'Sorted and loaded',                status: 'completed' },
-          { stage: 'Departed Origin Country',      dateTime: now - 6 * day + 2 * hr, location: 'Berlin, Germany', note: 'Truck departed',           status: 'completed' },
-          { stage: 'In International Transit',     dateTime: now - 5 * day, location: 'Lyon, France',     note: 'Crossed German-French border',     status: 'completed' },
-          { stage: 'Arrived at Destination Country', dateTime: now - 2 * day, location: 'Madrid, Spain',  note: 'Entered Spain',                    status: 'completed' },
-          { stage: 'Customs Clearance',            dateTime: now - 2 * day + 4 * hr, location: 'Madrid, Spain', note: 'EU intra-community — cleared', status: 'completed' },
-          { stage: 'Out for Delivery',             dateTime: now - 1 * day - 3 * hr, location: 'Madrid, Spain', note: 'With local courier',         status: 'completed' },
-          { stage: 'Successfully Delivered',       dateTime: now - 1 * day, location: 'Madrid, Spain',    note: 'Signed for by receiver',           status: 'completed' }
-        ]
-      }
     ];
   }
 
@@ -446,28 +344,16 @@
     return 'Expected to resume: ' + formatDate(pauseInfo.resumeDate);
   }
 
-  /* --------------------------- simulation tick -------------------------- */
-  /* Advances ACTIVE shipments one waypoint along their simulated route.
-     Does nothing for PAUSED or DELIVERED shipments — positions are frozen. */
 
-  function tick() {
-    const list = loadShipments();
-    const now = Date.now();
-    let changed = false;
-    list.forEach(function (s) {
-      if (s.trackingState !== 'ACTIVE') return;          // paused / delivered: freeze
-      if (!s.route || s.route.length < 2) return;
-      if (s.routeIndex >= s.route.length - 1) return;    // already at destination
-      s.routeIndex += 1;
-      const wp = s.route[s.routeIndex];
-      s.currentLocation = { name: wp.name, lat: wp.lat, lng: wp.lng, updatedAt: now };
-      s.status = statusForProgress(s);
-      changed = true;
-    });
-    if (changed) saveShipments(list);
-    return changed;
-  }
+  /* ------------------------------ manual tracking ------------------------------ */
 
+// Automatic movement is disabled.
+// Shipment locations and milestones change only when an administrator
+// manually updates the shipment through the admin dashboard.
+
+function tick() {
+    return false;
+}
   /* ------------------------- scroll reveal ------------------------------ */
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -487,6 +373,81 @@
     });
   });
 
+
+  /* -------------------------- manual shipment update -------------------------- */
+
+function manuallyUpdateShipment(trackingNumber, update) {
+    const list = loadShipments();
+
+    const shipment = list.find(function (s) {
+        return s.trackingNumber === String(trackingNumber || '').trim().toUpperCase();
+    });
+
+    if (!shipment) {
+        return {
+            success: false,
+            message: 'Shipment not found.'
+        };
+    }
+
+    if (!update || typeof update !== 'object') {
+        return {
+            success: false,
+            message: 'Invalid shipment update.'
+        };
+    }
+
+    if (update.status) {
+        shipment.status = String(update.status);
+    }
+
+    if (update.location) {
+        shipment.currentLocation = {
+            name: String(update.location.name || 'Location not specified'),
+            lat: Number(update.location.lat) || null,
+            lng: Number(update.location.lng) || null,
+            updatedAt: Date.now()
+        };
+    }
+
+    if (update.routeIndex !== undefined) {
+        const index = Number(update.routeIndex);
+
+        if (
+            Number.isInteger(index) &&
+            shipment.route &&
+            index >= 0 &&
+            index < shipment.route.length
+        ) {
+            shipment.routeIndex = index;
+        }
+    }
+
+    if (update.note) {
+        if (!Array.isArray(shipment.timeline)) {
+            shipment.timeline = [];
+        }
+
+        shipment.timeline.push({
+            stage: shipment.status || 'Shipment Updated',
+            dateTime: Date.now(),
+            location: shipment.currentLocation
+                ? shipment.currentLocation.name
+                : 'Location not specified',
+            note: String(update.note),
+            status: 'current'
+        });
+    }
+
+    shipment.simulated = true;
+    saveShipments(list);
+
+    return {
+        success: true,
+        message: 'Shipment updated successfully.',
+        shipment: shipment
+    };
+}
   /* ------------------------------ exports ------------------------------- */
 
   window.EZT = {
@@ -515,6 +476,7 @@
     statusForProgress: statusForProgress,
     routeProgress: routeProgress,
     resumeDateLabel: resumeDateLabel,
-    tick: tick
+    tick: tick,
+    manuallyUpdateShipment: manuallyUpdateShipment
   };
 })();

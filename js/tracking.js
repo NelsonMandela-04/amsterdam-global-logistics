@@ -12,8 +12,17 @@
   };
 
   let map = null;
-  let layers = { current: null, origin: null, dest: null, routeFull: null, routeDone: null };
-  let currentTn = null;
+  let layers = {
+  current: null,
+  origin: null,
+  dest: null,
+  routeFull: null,
+  routeDone: null,
+  waypoints: null
+};
+
+let currentTn = null;
+let lastMapSnapshot = '';
 
   /* ------------------------------- map --------------------------------- */
 
@@ -47,37 +56,129 @@
     });
   }
 
-  function drawMap(s) {
-    ensureMap();
-    Object.keys(layers).forEach(function (k) {
-      if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; }
-    });
+ 
+function drawMap(s) {
+  ensureMap();
 
-    const originLatLng = [s.origin.lat, s.origin.lng];
-    const destLatLng = [s.destination.lat, s.destination.lng];
-    const cur = s.currentLocation || s.origin;
-    const curLatLng = [cur.lat, cur.lng];
+  const originLatLng = [s.origin.lat, s.origin.lng];
+  const destLatLng = [s.destination.lat, s.destination.lng];
+  const cur = s.currentLocation || s.origin;
+  const curLatLng = [cur.lat, cur.lng];
 
-    const routeLatLngs = (s.route && s.route.length >= 2)
-      ? s.route.map(function (w) { return [w.lat, w.lng]; })
-      : [originLatLng, destLatLng];
+  const route = (s.route && s.route.length >= 2)
+    ? s.route
+    : [
+        { lat: s.origin.lat, lng: s.origin.lng },
+        { lat: s.destination.lat, lng: s.destination.lng }
+      ];
 
-    layers.routeFull = L.polyline(routeLatLngs, {
-      color: '#173659', weight: 3, opacity: .45, dashArray: '6 8'
-    }).addTo(map);
+  const routeLatLngs = route.map(function (point) {
+    return [point.lat, point.lng];
+  });
 
-    const doneIdx = Math.max(0, Math.min(s.routeIndex || 0, routeLatLngs.length - 1));
-    layers.routeDone = L.polyline(routeLatLngs.slice(0, doneIdx + 1), {
-      color: '#c9a227', weight: 4, opacity: .95
-    }).addTo(map);
+  const mapSnapshot = JSON.stringify({
+    routeIndex: s.routeIndex,
+    currentLat: cur.lat,
+    currentLng: cur.lng,
+    trackingState: s.trackingState
+  });
 
-    layers.origin = L.marker(originLatLng, { icon: dotIcon('ez-dot-origin', 'Origin') }).addTo(map);
-    layers.dest = L.marker(destLatLng, { icon: dotIcon('ez-dot-dest', 'Destination') }).addTo(map);
-    layers.current = L.marker(curLatLng, { icon: currentIcon() }).addTo(map);
+  // Avoid resetting the map when nothing has changed.
+  if (mapSnapshot === lastMapSnapshot) return;
 
-    map.fitBounds(L.latLngBounds(routeLatLngs).pad(0.25));
-    setTimeout(function () { map.invalidateSize(); }, 120);
-  }
+  Object.keys(layers).forEach(function (key) {
+    if (layers[key]) {
+      map.removeLayer(layers[key]);
+      layers[key] = null;
+    }
+  });
+
+  const doneIdx = Math.max(
+    0,
+    Math.min(Number(s.routeIndex) || 0, route.length - 1)
+  );
+
+  // Complete planned route.
+  layers.routeFull = L.polyline(routeLatLngs, {
+    color: '#173659',
+    weight: 3,
+    opacity: 0.45,
+    dashArray: '6 8'
+  }).addTo(map);
+
+  // Manually reported route progress.
+  layers.routeDone = L.polyline(
+    routeLatLngs.slice(0, doneIdx + 1),
+    {
+      color: '#c9a227',
+      weight: 4,
+      opacity: 0.95
+    }
+  ).addTo(map);
+
+  // Departure and destination markers.
+  layers.origin = L.marker(originLatLng, {
+    icon: dotIcon('ez-dot-origin', 'Origin')
+  }).addTo(map);
+
+  layers.dest = L.marker(destLatLng, {
+    icon: dotIcon('ez-dot-dest', 'Destination')
+  }).addTo(map);
+
+  // Display every route waypoint on the map.
+  layers.waypoints = L.layerGroup().addTo(map);
+
+  route.forEach(function (point, index) {
+    const completed =
+      s.trackingState === 'DELIVERED' || index < doneIdx;
+
+    const isCurrent =
+      s.trackingState !== 'DELIVERED' && index === doneIdx;
+
+    const markerColor = completed
+      ? '#2e9e5b'
+      : (isCurrent ? '#c9a227' : '#173659');
+
+    const marker = L.circleMarker(
+      [point.lat, point.lng],
+      {
+        radius: isCurrent ? 8 : 5,
+        color: markerColor,
+        fillColor: markerColor,
+        fillOpacity: 0.95,
+        weight: 2
+      }
+    );
+
+    marker.bindPopup(
+      '<strong>' + E.escapeHtml(point.name) + '</strong>' +
+      '<br>' + E.escapeHtml(point.country || '') +
+      '<br><small>Route point ' + (index + 1) +
+      ' of ' + route.length + '</small>'
+    );
+
+    marker.addTo(layers.waypoints);
+  });
+
+  // Last manually reported location.
+  layers.current = L.marker(curLatLng, {
+    icon: currentIcon()
+  }).addTo(map);
+
+  layers.current.bindPopup(
+    '<strong>Last manually reported location</strong>' +
+    '<br>' + E.escapeHtml(cur.name || 'Location unavailable')
+  );
+
+  map.fitBounds(L.latLngBounds(routeLatLngs).pad(0.25));
+
+  setTimeout(function () {
+    map.invalidateSize();
+  }, 120);
+
+  lastMapSnapshot = mapSnapshot;
+}
+
 
   /* ----------------------------- rendering ------------------------------ */
 
@@ -129,23 +230,55 @@
   }
 
 
-  function routeCheckpointsHtml(s) {
-    if (!s.route || !s.route.length) return '';
-    const current = Math.max(0, Math.min(Number(s.routeIndex) || 0, s.route.length - 1));
-    return s.route.map(function (point, index) {
-      const state = s.trackingState === 'DELIVERED' || index < current ? 'completed' :
-        (index === current ? 'current' : 'upcoming');
-      const label = state === 'completed' ? 'Passed' : (state === 'current' ? 'Current demo milestone' : 'Upcoming');
-      return '<div class="route-checkpoint ' + state + '">' +
-        '<span class="route-checkpoint-number">' + (index + 1) + '</span>' +
-        '<div class="route-checkpoint-copy">' +
-          '<div class="route-checkpoint-name">' + E.escapeHtml(point.name) + '</div>' +
-          '<div class="route-checkpoint-region">' + E.escapeHtml(point.country || '') + '</div>' +
-        '</div>' +
-        '<span class="route-checkpoint-state">' + label + '</span>' +
-      '</div>';
-    }).join('');
-  }
+  
+    
+function routeCheckpointsHtml(s) {
+  if (!s.route || !s.route.length) return '';
+
+  const current = Math.max(
+    0,
+    Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
+  );
+
+  return s.route.map(function (point, index) {
+
+    const state =
+      s.trackingState === 'DELIVERED' || index < current
+        ? 'completed'
+        : (index === current ? 'current' : 'upcoming');
+
+    const label =
+      state === 'completed'
+        ? 'Previously passed'
+        : (state === 'current'
+            ? 'Manually reported checkpoint'
+            : 'Upcoming');
+
+    return `
+      <div class="route-checkpoint ${state}">
+        <span class="route-checkpoint-number">
+          ${index + 1}
+        </span>
+
+        <div class="route-checkpoint-copy">
+          <div class="route-checkpoint-name">
+            ${E.escapeHtml(point.name)}
+          </div>
+
+          <div class="route-checkpoint-region">
+            ${E.escapeHtml(point.country || '')}
+          </div>
+        </div>
+
+        <span class="route-checkpoint-state">
+          ${label}
+        </span>
+      </div>
+    `;
+
+  }).join('');
+}
+
 
   function renderShipment(s) {
     currentTn = s.trackingNumber;
@@ -232,9 +365,9 @@
     const s = E.getShipment(currentTn);
     if (!s) return;
     // smooth marker move
-    if (map && layers.current && s.currentLocation) {
-      layers.current.setLatLng([s.currentLocation.lat, s.currentLocation.lng]);
-    }
+    // Refresh map only when an administrator changes the route or location.
+drawMap(s);
+
     bannerFor(s);
     setText('d-status', s.status);
     setText('d-currentLoc', (s.currentLocation && s.currentLocation.name) || '—');
