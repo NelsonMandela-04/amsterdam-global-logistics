@@ -359,3 +359,44 @@ h1, h2, h3, h4, h5, .display-font { font-weight: 700; letter-spacing: -.01em; }
   .route-checkpoints { grid-template-columns: 1fr; }
   .route-checkpoint-state { font-size: .65rem; }
 }
+
+
+
+/* =========================================
+   BOOTSTRAP SHIPPING IMAGE ENHANCEMENTS
+========================================= */
+
+.card img {
+    display: block;
+    max-width: 100%;
+}
+
+.hero .card {
+    border-radius: 18px;
+}
+
+.hero .card img {
+    transition: transform 0.5s ease;
+}
+
+.hero .card:hover img {
+    transform: scale(1.03);
+}
+
+.page-head .card {
+    border-radius: 16px;
+}
+
+.admin-shell .card {
+    border-radius: 14px;
+}
+
+@media (max-width: 767px) {
+    .hero .card img {
+        height: 230px !important;
+    }
+
+    .page-head .card img {
+        height: 190px !important;
+    }
+}
