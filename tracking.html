@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track Shipment, Amsterdam Global Logistics</title>
+  <meta name="description" content="Enter your tracking number to view shipment status, location, map and delivery timeline.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ======================= NAVBAR ======================= -->
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-ez sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Amsterdam <span>Global Logistics</span></a>
+      <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="tracking.html">Track Shipment</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#services">Services</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ======================= PAGE HEAD + SEARCH ======================= -->
+  <section class="page-head">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-lg-8 text-center">
+          <div class="section-eyebrow mb-2" style="color: var(--ez-gold);">Shipment Tracking</div>
+          <h1 class="mb-3">Where is my shipment?</h1>
+          <p class="mb-4" style="color:#c4d3ea;">Enter your 13-character tracking number to see the latest status,
+            location and delivery estimate.</p>
+
+          <form id="trackForm" class="track-box mx-auto d-flex flex-column flex-md-row gap-2">
+            <div class="flex-grow-1 d-flex align-items-center">
+              <i class="bi bi-upc-scan fs-4 text-muted ms-2 d-none d-sm-block"></i>
+              <input type="text" id="trackInput" class="form-control" placeholder="e.g. AGL04220260001"
+                     autocomplete="off" autocapitalize="characters">
+            </div>
+            <button type="submit" class="btn btn-ez-gold px-4 text-nowrap">
+              <i class="bi bi-search me-2"></i>Track Shipment
+            </button>
+          </form>
+
+          <div class="mt-3 d-flex flex-wrap justify-content-center align-items-center gap-2">
+            <small class="text-white-50 me-1">Demo tracking numbers:</small>
+            <span class="demo-chip" data-demo="AGL04220260001">AGL04220260001</span>
+            <span class="demo-chip" data-demo="AGL77192833456">AGL77192833456</span>
+            <span class="demo-chip" data-demo="AGL99812047563">AGL99812047563</span>
+            <span class="demo-chip" data-demo="AGL99812047563">AGL04812047569</span>
+            <span class="demo-chip" data-demo="AGL99812047563">AGL20379048902</span>
+            <span class="demo-chip" data-demo="AGL99812047563">AGL56365548395</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= RESULT / ERROR ======================= -->
+  <main class="bg-ez-light py-5" style="min-height: 60vh;">
+    <div class="container">
+
+      <div id="trackError" class="alert alert-danger d-none col-lg-7 mx-auto shadow-sm" style="border-radius: 12px;">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <span id="trackErrorText">No shipment found with that tracking number. Please check the code and try again.</span>
+      </div>
+
+      <div id="trackEmpty" class="text-center text-muted-ez py-5 col-lg-6 mx-auto">
+        <i class="bi bi-inbox fs-1 d-block mb-3" style="color:#b9c5d8;"></i>
+        <p class="mb-1 fw-semibold" style="color: var(--ez-navy);">No shipment loaded yet</p>
+        <p class="small">Enter a tracking number above, or tap one of the demo numbers to preview the tracking experience.</p>
+      </div>
+
+      <!-- Result -->
+      <div id="trackResult" class="d-none">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+          <div>
+            <div class="text-muted-ez small text-uppercase fw-semibold" style="letter-spacing:.1em;">Tracking Number</div>
+            <div class="tn-code fs-4" id="d-tn">—</div>
+          </div>
+          <span id="d-stateBadge" class="badge badge-state text-bg-success px-3 py-2" style="font-size:.8rem;">—</span>
+        </div>
+
+        <div id="stateBanner" class="state-banner active mb-4">
+          <i id="bannerIcon" class="bi bi-broadcast me-2"></i><span id="bannerText">Tracking active</span>
+          <span id="bannerSub" class="small-lbl mt-1"></span>
+        </div>
+
+        <div class="row g-4">
+          <!-- Details -->
+          <div class="col-lg-4">
+            <div class="detail-card">
+              <div class="p-3 border-bottom" style="background: var(--ez-navy); border-radius: var(--ez-radius) var(--ez-radius) 0 0;">
+                <span class="text-white fw-semibold"><i class="bi bi-receipt me-2"></i>Shipment Details</span>
+              </div>
+              <div class="detail-item"><div class="lbl">Status</div><div class="val" id="d-status">—</div></div>
+              <div class="detail-item"><div class="lbl">Sender Country</div><div class="val" id="d-senderCountry">—</div></div>
+              <div class="detail-item"><div class="lbl">Destination Country</div><div class="val" id="d-destCountry">—</div></div>
+              <div class="detail-item"><div class="lbl">Origin City</div><div class="val" id="d-originCity">—</div></div>
+              <div class="detail-item"><div class="lbl">Destination City</div><div class="val" id="d-destCity">—</div></div>
+              <div class="detail-item"><div class="lbl">Description</div><div class="val fw-normal small" id="d-description">—</div></div>
+              <div class="detail-item"><div class="lbl">Date Shipped</div><div class="val" id="d-dateShipped">—</div></div>
+              <div class="detail-item"><div class="lbl">Estimated Delivery (approx. 30 days)</div><div class="val" id="d-estimated">—</div><div class="small text-muted mt-1">Calculated from the departure date. This is an estimate, not a guaranteed arrival date.</div></div>
+              <div class="detail-item"><div class="lbl">Current Location</div><div class="val" id="d-currentLoc">—</div></div>
+              <div class="detail-item"><div class="lbl">Last Location Update</div><div class="val" id="d-updated">—</div></div>
+              <div class="detail-item"><div class="lbl">Transport Method</div><div class="val" id="d-method">—</div></div>
+            </div>
+          </div>
+
+          <!-- Map + progress -->
+          <div class="col-lg-8">
+            <div class="map-wrap mb-3">
+              <div id="shipmentMap"></div>
+            </div>
+            <div class="d-flex justify-content-between small fw-semibold mb-1" style="color: var(--ez-navy);">
+              <span><i class="bi bi-geo-alt-fill me-1" style="color:#2e9e5b;"></i><span id="routeFrom">—</span></span>
+              <span id="progressPct" class="text-muted-ez">0%</span>
+              <span><span id="routeTo">—</span><i class="bi bi-geo-alt-fill ms-1" style="color:#c0392b;"></i></span>
+            </div>
+            <div class="progress mb-3" style="height: 8px; border-radius: 999px;">
+              <div id="progressBar" class="progress-bar" role="progressbar" style="width:0%; background: linear-gradient(90deg, var(--ez-navy), var(--ez-gold));"></div>
+            </div>
+            <div class="map-note">
+              <i class="bi bi-info-circle me-1"></i>
+              The marker shows the <strong>last reported location</strong>. Enroute positions are
+              <strong>simulated</strong> for this demo and are not live GPS data.
+            </div>
+          </div>
+
+          <!-- Planned sea route -->
+          <div class="col-12">
+            <div class="detail-card p-4">
+              <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+                <h2 class="fs-5 mb-0" style="color: var(--ez-navy);"><i class="bi bi-signpost-2 me-2 text-gold"></i>Amsterdam to Dammam Sea Route</h2>
+                <span class="small text-muted">16 planned route points</span>
+              </div>
+              <p class="small text-muted-ez mb-3">The route below is the planned corridor. Checkpoint progress is illustrative and does not represent live AIS or GPS data.</p>
+              <div id="routeCheckpoints" class="route-checkpoints"></div>
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <div class="col-12">
+            <div class="detail-card p-4">
+              <h2 class="fs-5 mb-4" style="color: var(--ez-navy);"><i class="bi bi-calendar2-check me-2 text-gold"></i>Shipment Timeline</h2>
+              <div id="timelineWrap" class="timeline-ez"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ======================= FOOTER ======================= -->
+  <footer class="footer-ez">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="text-white fw-bold fs-5 mb-2">Amsterdam <span class="text-gold fw-semibold">Global Logistics</span></div>
+          <p class="small mb-0" style="max-width: 340px;">International freight forwarding and shipment tracking across sea .</p>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6>Quick Links</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="index.html#services">Services</a></li>
+            <li><a href="index.html#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6>Tracking</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="tracking.html">Track Shipment</a></li>
+            <li><a href="tracking.html?tn=AGL04220260001">Demo Shipment</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-4">
+          <h6>Questions about your shipment?</h6>
+          <p class="small mb-1">Our logistics team replies within 24 hours.</p>
+          <a href="mailto:levijohnson214@yahoo.com" class="small" style="color: var(--ez-gold);">levijohnson214@yahoo.com</a>
+        </div>
+      </div>
+      <div class="footer-bottom d-flex flex-column flex-md-row justify-content-between gap-2">
+        <span>© <span class="js-year"></span> Amsterdam Global Logistics. All rights reserved.</span>
+        <span>Amsterdam website, shipment positions are simulated, not live GPS data.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/tracking.js"></script>
+</body>
+</html>

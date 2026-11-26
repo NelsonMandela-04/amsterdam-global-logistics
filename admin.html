@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Control Panel, Amsterdam Global Logistics</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-shell">
+
+  <!-- ======================= NAVBAR ======================= -->
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-ez sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Amsterdam <span>Global Logistics</span></a>
+      <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="tracking.html">Track Shipment</a></li>
+          <li class="nav-item"><a class="nav-link active" href="admin.html">Admin Panel</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-lg-5">
+
+    <!-- Development-mode notice -->
+    <div class="dev-notice alert d-flex gap-3 align-items-start mb-4" role="alert" style="border-radius: 12px;">
+      <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0 mt-1"></i>
+      <div>
+        <strong>Development mode on server.</strong>
+        All shipments are stored in this browser's <em>LocalStorage</em> only. Data never leaves the device,
+        can't be edited or wiped by anyone using browser tools. The frontend is structured so a real backend API can replace the storage layer later
+        without rebuilding the pages.
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h1 class="fs-3 mb-1" style="color: var(--ez-navy);"><i class="bi bi-speedometer2 me-2 text-gold"></i>Tracking Control Panel</h1>
+        <p class="text-muted-ez small mb-0">Create shipments, update locations and control start / pause / resume / delivery.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="tracking.html" target="_blank" class="btn btn-ez-outline btn-sm px-3"><i class="bi bi-box-arrow-up-right me-1"></i>Open tracking page</a>
+        <button id="btnResetDemo" class="btn btn-outline-danger btn-sm px-3"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset Admin Data</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4" id="statRow">
+      <div class="col-6 col-lg-3"><div class="stat-card p-3 text-center"><div class="num" id="statTotal">0</div><div class="text-muted-ez small fw-semibold text-uppercase" style="letter-spacing:.08em;">Total shipments</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-card p-3 text-center"><div class="num" style="color:#1c6b3a;" id="statActive">0</div><div class="text-muted-ez small fw-semibold text-uppercase" style="letter-spacing:.08em;">Active</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-card p-3 text-center"><div class="num" style="color:#8a6410;" id="statPaused">0</div><div class="text-muted-ez small fw-semibold text-uppercase" style="letter-spacing:.08em;">Paused</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-card p-3 text-center"><div class="num" style="color:#144a86;" id="statDelivered">0</div><div class="text-muted-ez small fw-semibold text-uppercase" style="letter-spacing:.08em;">Delivered</div></div></div>
+    </div>
+
+    <!-- Create shipment -->
+    <div class="detail-card mb-4">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="background: var(--ez-navy); border-radius: var(--ez-radius) var(--ez-radius) 0 0;">
+        <span class="text-white fw-semibold"><i class="bi bi-plus-circle me-2"></i>Create New Shipment</span>
+        <span class="small" style="color:#9fb3d1;">New shipments start tracking immediately (ACTIVE)</span>
+      </div>
+      <form id="createForm" class="p-4">
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <label class="form-label small fw-semibold">Tracking Number</label>
+            <div class="input-group">
+              <input type="text" id="c-tn" class="form-control tn-code" readonly>
+              <button type="button" id="btnGenTn" class="btn btn-ez-outline" title="Generate another number"><i class="bi bi-arrow-repeat"></i></button>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <label class="form-label small fw-semibold">Transport Method</label>
+            <select id="c-method" class="form-select">
+              <option>Sea</option>
+            </select>
+          </div>
+          <div class="col-lg-4">
+            <label class="form-label small fw-semibold">Shipment Description</label>
+            <input type="text" id="c-desc" class="form-control" placeholder="e.g. Gold Bullion Bars" required>
+          </div>
+
+          <div class="col-md-6 col-lg-3">
+            <label class="form-label small fw-semibold">Sender Country</label>
+            <input type="text" id="c-senderCountry" class="form-control" placeholder="e.g. Netherlands" required>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <label class="form-label small fw-semibold">Origin City</label>
+            <input type="text" id="c-originCity" class="form-control" placeholder="e.g. Amsterdam" required>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <label class="form-label small fw-semibold">Destination Country</label>
+            <input type="text" id="c-destCountry" class="form-control" placeholder="e.g. Saudi Arabia" required>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <label class="form-label small fw-semibold">Destination City</label>
+            <input type="text" id="c-destCity" class="form-control" placeholder="e.g. Dammam" required>
+          </div>
+
+          <div class="col-md-6 col-lg-3">
+            <label class="form-label small fw-semibold">Date Shipped</label>
+            <input type="date" id="c-dateShipped" class="form-control" required>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <label class="form-label small fw-semibold">Estimated Delivery</label>
+            <input type="date" id="c-estimated" class="form-control">
+            <div class="form-text">For Amsterdam to Dammam, this is auto  calculated as approximately 30 days after departure.</div>
+          </div>
+
+          <!-- Origin coordinates -->
+          <div class="col-lg-6">
+            <div class="border rounded-3 p-3 h-100" style="border-color: var(--ez-border) !important;">
+              <div class="fw-semibold small mb-2" style="color: var(--ez-navy);"><i class="bi bi-geo-alt-fill me-1" style="color:#2e9e5b;"></i>Origin</div>
+              <div class="row g-2">
+                <div class="col-12">
+                  <select id="c-originPreset" class="form-select form-select-sm">
+                    <option value="">Quick fill from major ports…</option>
+                  </select>
+                </div>
+                <div class="col-12"><input type="text" id="c-originName" class="form-control form-control-sm" placeholder="Location name"></div>
+                <div class="col-6"><input type="number" step="any" id="c-originLat" class="form-control form-control-sm" placeholder="Latitude"></div>
+                <div class="col-6"><input type="number" step="any" id="c-originLng" class="form-control form-control-sm" placeholder="Longitude"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Destination coordinates -->
+          <div class="col-lg-6">
+            <div class="border rounded-3 p-3 h-100" style="border-color: var(--ez-border) !important;">
+              <div class="fw-semibold small mb-2" style="color: var(--ez-navy);"><i class="bi bi-geo-alt-fill me-1" style="color:#c0392b;"></i>Destination</div>
+              <div class="row g-2">
+                <div class="col-12">
+                  <select id="c-destPreset" class="form-select form-select-sm">
+                    <option value="">Quick fill from major ports…</option>
+                  </select>
+                </div>
+                <div class="col-12"><input type="text" id="c-destName" class="form-control form-control-sm" placeholder="Location name"></div>
+                <div class="col-6"><input type="number" step="any" id="c-destLat" class="form-control form-control-sm" placeholder="Latitude"></div>
+                <div class="col-6"><input type="number" step="any" id="c-destLng" class="form-control form-control-sm" placeholder="Longitude"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-2">
+            <button type="submit" class="btn btn-ez"><i class="bi bi-play-circle me-2"></i>Create &amp; Start Tracking</button>
+            <span id="createMsg" class="small fw-semibold d-none"></span>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Shipments table -->
+    <div class="detail-card">
+      <div class="p-3 border-bottom" style="background: var(--ez-navy); border-radius: var(--ez-radius) var(--ez-radius) 0 0;">
+        <span class="text-white fw-semibold"><i class="bi bi-box-seam me-2"></i>All Shipments</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-ez">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Tracking #</th>
+              <th>Route</th>
+              <th>Method</th>
+              <th>State / Status</th>
+              <th>Last Update</th>
+              <th class="text-end pe-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="shipmentTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="text-center text-muted-ez small mt-4 mb-0">
+      Admin panel for the website owner only, no public registration or customer accounts exist.
+      &copy; <span class="js-year"></span> Amsterdam Global Logistics.
+    </p>
+  </main>
+
+  <!-- ======================= EDIT MODAL ======================= -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
+        <div class="modal-header text-white" style="background: var(--ez-navy);">
+          <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-gold"></i>Edit Shipment <span id="e-tnTitle" class="tn-code text-gold ms-1"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0">
+          <ul class="nav nav-tabs px-3 pt-3" id="editTabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDetails" type="button">Details &amp; Location</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTimeline" type="button">Timeline Events</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRoute" type="button">Route &amp; Simulation</button></li>
+          </ul>
+          <div class="tab-content p-4">
+
+            <!-- Details tab -->
+            <div class="tab-pane fade show active" id="tabDetails">
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Tracking Number</label>
+                  <input type="text" id="e-tn" class="form-control tn-code" readonly>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Transport Method</label>
+                  <select id="e-method" class="form-select"><option>Sea</option></select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Status (display text)</label>
+                  <input type="text" id="e-statusText" class="form-control" placeholder="e.g. In International Transit">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Description</label>
+                  <textarea id="e-desc" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Sender Country</label><input type="text" id="e-senderCountry" class="form-control"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Origin City</label><input type="text" id="e-originCity" class="form-control"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Destination Country</label><input type="text" id="e-destCountry" class="form-control"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Destination City</label><input type="text" id="e-destCity" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Date Shipped</label><input type="date" id="e-dateShipped" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Estimated Delivery</label><input type="date" id="e-estimated" class="form-control"></div>
+
+                <div class="col-12"><hr class="my-1"></div>
+
+                <div class="col-md-6">
+                  <div class="fw-semibold small mb-2" style="color: var(--ez-navy);"><i class="bi bi-geo-alt-fill me-1" style="color:#2e9e5b;"></i>Origin</div>
+                  <div class="row g-2">
+                    <div class="col-12"><select id="e-originPreset" class="form-select form-select-sm"><option value="">Quick fill…</option></select></div>
+                    <div class="col-12"><input type="text" id="e-originName" class="form-control form-control-sm" placeholder="Name"></div>
+                    <div class="col-6"><input type="number" step="any" id="e-originLat" class="form-control form-control-sm" placeholder="Lat"></div>
+                    <div class="col-6"><input type="number" step="any" id="e-originLng" class="form-control form-control-sm" placeholder="Lng"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="fw-semibold small mb-2" style="color: var(--ez-navy);"><i class="bi bi-geo-alt-fill me-1" style="color:#c0392b;"></i>Destination</div>
+                  <div class="row g-2">
+                    <div class="col-12"><select id="e-destPreset" class="form-select form-select-sm"><option value="">Quick fill…</option></select></div>
+                    <div class="col-12"><input type="text" id="e-destName" class="form-control form-control-sm" placeholder="Name"></div>
+                    <div class="col-6"><input type="number" step="any" id="e-destLat" class="form-control form-control-sm" placeholder="Lat"></div>
+                    <div class="col-6"><input type="number" step="any" id="e-destLng" class="form-control form-control-sm" placeholder="Lng"></div>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <div class="p-3 rounded-3" style="background: var(--ez-bg); border: 1px dashed var(--ez-border);">
+                    <div class="fw-semibold small mb-2" style="color: var(--ez-navy);"><i class="bi bi-geo me-1 text-gold"></i>Current Reported Location (manual update)</div>
+                    <div class="row g-2">
+                      <div class="col-md-6"><input type="text" id="e-curName" class="form-control form-control-sm" placeholder="Location name"></div>
+                      <div class="col-md-3"><input type="number" step="any" id="e-curLat" class="form-control form-control-sm" placeholder="Lat"></div>
+                      <div class="col-md-3"><input type="number" step="any" id="e-curLng" class="form-control form-control-sm" placeholder="Lng"></div>
+                    </div>
+                    <div class="form-text">Saving sets this as the last reported location with today's timestamp.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Timeline tab -->
+            <div class="tab-pane fade" id="tabTimeline">
+              <div class="row g-4">
+                <div class="col-lg-6">
+                  <div class="fw-semibold small mb-2" style="color: var(--ez-navy);">Existing events</div>
+                  <div id="e-timelineList" class="vstack gap-2" style="max-height: 380px; overflow-y: auto;"></div>
+                </div>
+                <div class="col-lg-6">
+                  <div class="p-3 rounded-3 border" style="border-color: var(--ez-border) !important;">
+                    <div class="fw-semibold small mb-3" style="color: var(--ez-navy);"><i class="bi bi-plus-circle me-1 text-gold"></i>Add timeline event</div>
+                    <div class="vstack gap-2">
+                      <select id="e-evStage" class="form-select form-select-sm"></select>
+                      <input type="datetime-local" id="e-evDateTime" class="form-control form-control-sm">
+                      <input type="text" id="e-evLocation" class="form-control form-control-sm" placeholder="Location (e.g. Frankfurt Hub)">
+                      <input type="text" id="e-evNote" class="form-control form-control-sm" placeholder="Note (optional)">
+                      <button type="button" id="btnAddEvent" class="btn btn-ez btn-sm mt-1"><i class="bi bi-plus-lg me-1"></i>Add Event</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Route tab -->
+            <div class="tab-pane fade" id="tabRoute">
+              <div class="map-note mb-3">
+                <i class="bi bi-info-circle me-1"></i>
+                When tracking is <strong>ACTIVE</strong>, the marker moves automatically along these waypoints every few seconds
+                (simulated movement not GPS). When <strong>PAUSED</strong>, movement stops and the last position is preserved.
+              </div>
+              <div class="row g-4">
+                <div class="col-lg-6">
+                  <div class="fw-semibold small mb-2" style="color: var(--ez-navy);">Waypoints <span class="text-muted fw-normal">(first = origin, last = destination)</span></div>
+                  <div id="e-routeList" class="vstack gap-2" style="max-height: 320px; overflow-y: auto;"></div>
+                </div>
+                <div class="col-lg-6">
+                  <div class="p-3 rounded-3 border mb-3" style="border-color: var(--ez-border) !important;">
+                    <div class="fw-semibold small mb-3" style="color: var(--ez-navy);"><i class="bi bi-plus-circle me-1 text-gold"></i>Add waypoint</div>
+                    <div class="vstack gap-2">
+                      <input type="text" id="e-wpName" class="form-control form-control-sm" placeholder="Waypoint name (e.g. Central Pacific)">
+                      <div class="d-flex gap-2">
+                        <input type="number" step="any" id="e-wpLat" class="form-control form-control-sm" placeholder="Lat">
+                        <input type="number" step="any" id="e-wpLng" class="form-control form-control-sm" placeholder="Lng">
+                      </div>
+                      <button type="button" id="btnAddWaypoint" class="btn btn-ez btn-sm mt-1"><i class="bi bi-plus-lg me-1"></i>Add Waypoint</button>
+                    </div>
+                  </div>
+                  <button type="button" id="btnResetRoute" class="btn btn-ez-outline btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset simulation to origin</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ez-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="btnSaveEdit" class="btn btn-ez"><i class="bi bi-check2 me-1"></i>Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= PAUSE MODAL ======================= -->
+  <div class="modal fade" id="pauseModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
+        <div class="modal-header text-white" style="background: var(--ez-navy);">
+          <h5 class="modal-title"><i class="bi bi-pause-circle me-2 text-gold"></i>Pause Tracking</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted-ez">Pausing freezes the map marker, stops simulated movement and shows
+            <strong>"Tracking Temporarily Paused"</strong> to customers. History is preserved, and the shipment
+            will <strong>not</strong> be marked as delivered.</p>
+          <div class="fw-semibold small mb-2" style="color: var(--ez-navy);">Pause duration</div>
+          <div class="vstack gap-2 mb-3" id="pauseOptions">
+            <div class="form-check"><input class="form-check-input" type="radio" name="pauseDur" value="1w" id="pd1" checked><label class="form-check-label small" for="pd1">One week</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="pauseDur" value="1m" id="pd2"><label class="form-check-label small" for="pd2">One month</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="pauseDur" value="2m" id="pd3"><label class="form-check-label small" for="pd3">Two months</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="pauseDur" value="3m" id="pd4"><label class="form-check-label small" for="pd4">Three months</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="pauseDur" value="custom" id="pd5"><label class="form-check-label small" for="pd5">Custom date</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="pauseDur" value="indefinite" id="pd6"><label class="form-check-label small" for="pd6">Indefinite (no resume date)</label></div>
+          </div>
+          <div id="pauseCustomWrap" class="d-none mb-3">
+            <label class="form-label small fw-semibold">Resume date</label>
+            <input type="date" id="pauseCustomDate" class="form-control form-control-sm">
+          </div>
+          <label class="form-label small fw-semibold">Reason (shown to customers)</label>
+          <textarea id="pauseReason" class="form-control form-control-sm" rows="2" placeholder="e.g. Customs documentation review in progress"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ez-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="btnConfirmPause" class="btn btn-warning fw-semibold"><i class="bi bi-pause-fill me-1"></i>Pause Tracking</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
