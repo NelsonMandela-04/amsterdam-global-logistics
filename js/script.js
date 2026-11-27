@@ -1,482 +1,534 @@
 (function () {
-  'use strict';
+    'use strict';
 
-  const STORAGE_KEY = 'agl_shipments_v1';
-  const TICK_MS = null; // Manual tracking only
+    const STORAGE_KEY = 'agl_shipments_v1';
+    const TICK_MS = null; // Manual tracking only
 
-  const STAGES = [
-    'Shipment Registered',
-    'Package Received',
-    'Processing at Origin Country',
-    'Departed Origin Country',
-    'In International Transit',
-    'Arrived at Destination Country',
-    'Customs Clearance',
-    'Out for Delivery',
-    'Successfully Delivered'
-  ];
-
-  const STATE_META = {
-    ACTIVE:    { label: 'Tracking Active', badge: 'success' },
-    PAUSED:    { label: 'Tracking Paused', badge: 'warning text-dark' },
-    DELIVERED: { label: 'Delivered',       badge: 'primary' }
-  };
-
-  const CITY_PRESETS = [
-    { name: 'Shanghai, China',          lat: 31.2304, lng: 121.4737 },
-    { name: 'Los Angeles, USA',         lat: 34.0522, lng: -118.2437 },
-    { name: 'New York, USA',            lat: 40.7128, lng: -74.0060  },
-    { name: 'Rotterdam, Netherlands',   lat: 51.9244, lng: 4.4777   },
-    { name: 'Hamburg, Germany',         lat: 53.5511, lng: 9.9937   },
-    { name: 'London, United Kingdom',   lat: 51.5074, lng: -0.1278  },
-    { name: 'Dubai, UAE',               lat: 25.2048, lng: 55.2708  },
-    { name: 'Singapore',                lat: 1.3521,  lng: 103.8198 },
-    { name: 'Tokyo, Japan',             lat: 35.6762, lng: 139.6503 },
-    { name: 'Lagos, Nigeria',           lat: 6.5244,  lng: 3.3792   },
-    { name: 'Sydney, Australia',        lat: -33.8688, lng: 151.2093 },
-    { name: 'Sao Paulo, Brazil',        lat: -23.5558, lng: -46.6396 },
-    { name: 'Mumbai, India',            lat: 19.0760, lng: 72.8777  },
-    { name: 'Madrid, Spain',            lat: 40.4168, lng: -3.7038  },
-    { name: 'Berlin, Germany',          lat: 52.5200, lng: 13.4050  },
-    { name: 'Amsterdam, Netherlands',   lat: 52.3676, lng: 4.9041 },
-    { name: 'Dammam, Saudi Arabia',       lat: 26.4207, lng: 50.0888 }
-  ];
-
-
-  const AMSTERDAM_DAMMAM_ROUTE = [
-  {
-    "name": "Port of Amsterdam",
-    "country": "Netherlands",
-    "lat": 52.3765,
-    "lng": 4.897
-  },
-  {
-    "name": "North Sea",
-    "country": "International waters / bordering countries",
-    "lat": 56.0,
-    "lng": 3.0
-  },
-  {
-    "name": "English Channel",
-    "country": "UK / France",
-    "lat": 50.2,
-    "lng": -1.2
-  },
-  {
-    "name": "Strait of Gibraltar",
-    "country": "Spain / Morocco",
-    "lat": 35.95,
-    "lng": -5.6
-  },
-  {
-    "name": "Mediterranean Sea",
-    "country": "International waters / bordering countries",
-    "lat": 35.0,
-    "lng": 18.0
-  },
-  {
-    "name": "Port Said",
-    "country": "Egypt",
-    "lat": 31.2653,
-    "lng": 32.3019
-  },
-  {
-    "name": "Suez Canal",
-    "country": "Egypt",
-    "lat": 30.5,
-    "lng": 32.3
-  },
-  {
-    "name": "Gulf of Suez",
-    "country": "Egypt",
-    "lat": 28.5,
-    "lng": 33.0
-  },
-  {
-    "name": "Red Sea",
-    "country": "Between Africa and Arabian Peninsula",
-    "lat": 22.0,
-    "lng": 38.0
-  },
-  {
-    "name": "Bab el-Mandeb Strait",
-    "country": "Yemen / Djibouti / Eritrea region",
-    "lat": 12.6,
-    "lng": 43.3
-  },
-  {
-    "name": "Gulf of Aden",
-    "country": "Yemen / Somalia region",
-    "lat": 12.0,
-    "lng": 48.0
-  },
-  {
-    "name": "Arabian Sea",
-    "country": "Indian Ocean region",
-    "lat": 15.0,
-    "lng": 60.0
-  },
-  {
-    "name": "Gulf of Oman",
-    "country": "Oman / Iran region",
-    "lat": 24.0,
-    "lng": 58.0
-  },
-  {
-    "name": "Strait of Hormuz",
-    "country": "Oman / Iran",
-    "lat": 26.5,
-    "lng": 56.5
-  },
-  {
-    "name": "Persian Gulf (Arabian Gulf)",
-    "country": "Regional waters",
-    "lat": 27.5,
-    "lng": 51.5
-  },
-  {
-    "name": "King Abdulaziz Port, Dammam",
-    "country": "Saudi Arabia",
-    "lat": 26.48,
-    "lng": 50.1
-  }
-];
-
-  function addCalendarDays(timestamp, days) {
-    const date = new Date(timestamp);
-    date.setDate(date.getDate() + days);
-    return date.getTime();
-  }
-
-  function estimatedArrivalFromDeparture(timestamp) {
-    return addCalendarDays(timestamp, 30);
-  }
-
-  function isAmsterdamDammam(shipment) {
-    return !!shipment &&
-      /amsterdam/i.test(shipment.originCity || '') &&
-      /dammam/i.test(shipment.destinationCity || '') &&
-      /netherlands/i.test(shipment.senderCountry || '') &&
-      /saudi arabia/i.test(shipment.destinationCountry || '');
-  }
-
-  function migrateAmsterdamDammam(shipments) {
-    let changed = false;
-    const s = shipments.find(function (item) { return item.trackingNumber === 'AGL04220260001'; });
-    if (s && /amsterdam/i.test(s.originCity || '') && /saudi arabia/i.test(s.destinationCountry || '') &&
-        (!/dammam/i.test(s.destinationCity || '') || !s.route || s.route.length !== AMSTERDAM_DAMMAM_ROUTE.length)) {
-      s.originCity = 'Amsterdam';
-      s.senderCountry = 'Netherlands';
-      s.destinationCity = 'Dammam';
-      s.destinationCountry = 'Saudi Arabia';
-      s.origin = { name: 'Port of Amsterdam, Netherlands', lat: AMSTERDAM_DAMMAM_ROUTE[0].lat, lng: AMSTERDAM_DAMMAM_ROUTE[0].lng };
-      s.destination = { name: 'King Abdulaziz Port, Dammam, Saudi Arabia', lat: AMSTERDAM_DAMMAM_ROUTE[15].lat, lng: AMSTERDAM_DAMMAM_ROUTE[15].lng };
-      s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); });
-      s.routeIndex = Math.min(5, s.route.length - 1);
-      const wp = s.route[s.routeIndex];
-      s.currentLocation = { name: wp.name, lat: wp.lat, lng: wp.lng, updatedAt: Date.now() };
-      s.estimatedDelivery = estimatedArrivalFromDeparture(s.dateShipped || Date.now());
-      s.status = 'In International Transit';
-      s.simulated = true;
-      changed = true;
-    }
-    if (changed) saveShipments(shipments);
-    return shipments;
-  }
-
-  /* ------------------------------ storage ------------------------------ */
-
-  function loadShipments() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return migrateAmsterdamDammam(arr);
-      }
-    } catch (e) { /* fall through and reseed */ }
-    const seed = defaultShipments();
-    saveShipments(seed);
-    return seed;
-  }
-
-  function saveShipments(list) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  }
-
-  function getShipment(tn) {
-    tn = (tn || '').trim().toUpperCase();
-    return loadShipments().find(function (s) { return s.trackingNumber === tn; }) || null;
-  }
-
-  function upsertShipment(shipment) {
-    const list = loadShipments();
-    const i = list.findIndex(function (s) { return s.trackingNumber === shipment.trackingNumber; });
-    if (i >= 0) list[i] = shipment; else list.push(shipment);
-    saveShipments(list);
-  }
-
-  function removeShipment(tn) {
-    saveShipments(loadShipments().filter(function (s) { return s.trackingNumber !== tn; }));
-  }
-
-  function resetDemoData() {
-    localStorage.removeItem(STORAGE_KEY);
-    return loadShipments();
-  }
-
-  /* ------------------------------ seed data ----------------------------- */
-
-  function defaultShipments() {
-    const now = Date.now();
-    const day = 86400000;
-    const hr = 3600000;
-
-    return [
-      {
-        trackingNumber: 'AGL04220260001',
-        trackingState: 'ACTIVE',
-        status: 'In International Transit',
-        transportMethod: 'Sea',
-        description: 'Sea freight shipment from Amsterdam to King Abdulaziz Port, Dammam (amsterdam tracking record)',
-        senderCountry: 'Netherlands',
-        destinationCountry: 'Saudi Arabia',
-        originCity: 'Amsterdam',
-        destinationCity: 'Dammam',
-        origin: { name: 'Port of Amsterdam, Netherlands', lat: 52.3765, lng: 4.8970 },
-        destination: { name: 'King Abdulaziz Port, Dammam, Saudi Arabia', lat: 26.4800, lng: 50.1000 },
-        route: AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); }),
-        routeIndex: 5,
-        currentLocation: { name: 'Port Said', lat: 31.2653, lng: 32.3019, updatedAt: now - 3 * hr },
-        dateShipped: now - 5 * day,
-        estimatedDelivery: estimatedArrivalFromDeparture(now - 5 * day),
-        pauseInfo: null,
-        simulated: true,
-        timeline: [
-          { stage: 'Shipment Registered', dateTime: now - 6 * day, location: 'Amsterdam, Netherlands', note: 'Amsterdam shipment record created', status: 'completed' },
-          { stage: 'Package Received', dateTime: now - 5 * day - 8 * hr, location: 'Port of Amsterdam', note: 'Cargo received at origin port', status: 'completed' },
-          { stage: 'Departed Origin Country', dateTime: now - 5 * day, location: 'Port of Amsterdam', note: 'Departure date used to calculate the approximate 30-day delivery estimate', status: 'completed' },
-          { stage: 'In International Transit', dateTime: now - 3 * hr, location: 'Port Said, Egypt', note: 'Illustrative milestone. Route position is simulated, not live vessel tracking.', status: 'current' }
-        ]
-      },
+    const STAGES = [
+        'Shipment Registered',
+        'Package Received',
+        'Processing at Origin Country',
+        'Departed Origin Country',
+        'In International Transit',
+        'Arrived at Destination Country',
+        'Customs Clearance',
+        'Out for Delivery',
+        'Successfully Delivered'
     ];
-  }
 
-  /* ------------------------------ helpers ------------------------------- */
-
-  function generateTrackingNumber() {
-    const time = String(Date.now()).slice(-7);
-    const rand = String(Math.floor(100 + Math.random() * 900));
-    return 'AGL' + time + rand; // e.g. AGL04220260001 (13 chars)
-  }
-
-  function formatDate(ts) {
-    if (!ts) return '—';
-    return new Date(ts).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  }
-
-  function formatDateTime(ts) {
-    if (!ts) return '—';
-    return new Date(ts).toLocaleString('en-US', {
-      year: 'numeric', month: 'short', day: 'numeric',
-      hour: '2-digit', minute: '2-digit'
-    });
-  }
-
-  function timeAgo(ts) {
-    if (!ts) return '—';
-    const diff = Date.now() - ts;
-    const abs = Math.abs(diff);
-    const min = Math.floor(abs / 60000);
-    if (min < 1) return 'just now';
-    if (min < 60) return min + ' min ago';
-    const hr = Math.floor(min / 60);
-    if (hr < 24) return hr + ' hr ago';
-    const d = Math.floor(hr / 24);
-    if (d === 1) return 'yesterday';
-    return d + ' days ago';
-  }
-
-  /* Convert a timestamp to a value for <input type="datetime-local"> */
-  function toLocalInput(ts) {
-    if (!ts) return '';
-    const d = new Date(ts);
-    const pad = function (n) { return String(n).padStart(2, '0'); };
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-           'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  }
-
-  /* Convert a timestamp to a value for <input type="date"> */
-  function toDateInput(ts) {
-    if (!ts) return '';
-    const d = new Date(ts);
-    const pad = function (n) { return String(n).padStart(2, '0'); };
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  }
-
-  function dateInputToTs(value, endOfDay) {
-    if (!value) return null;
-    const d = new Date(value + (endOfDay ? 'T23:59:59' : 'T12:00:00'));
-    return isNaN(d.getTime()) ? null : d.getTime();
-  }
-
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function statusForProgress(s) {
-    if (s.trackingState === 'DELIVERED') return 'Delivered';
-    if (!s.route || s.route.length < 2) return s.status || 'Processing at Origin Country';
-    if (s.routeIndex <= 0) return 'Processing at Origin Country';
-    if (s.routeIndex >= s.route.length - 1) return 'Arrived at Destination Country';
-    return 'In International Transit';
-  }
-
-  function routeProgress(s) {
-    if (!s.route || s.route.length < 2) return 0;
-    return Math.round((s.routeIndex / (s.route.length - 1)) * 100);
-  }
-
-  function resumeDateLabel(pauseInfo) {
-    if (!pauseInfo) return '';
-    if (!pauseInfo.resumeDate) return 'Indefinite — no resume date set';
-    return 'Expected to resume: ' + formatDate(pauseInfo.resumeDate);
-  }
-
-
-  /* ------------------------------ manual tracking ------------------------------ */
-
-// Automatic movement is disabled.
-// Shipment locations and milestones change only when an administrator
-// manually updates the shipment through the admin dashboard.
-
-function tick() {
-    return false;
-}
-  /* ------------------------- scroll reveal ------------------------------ */
-
-  document.addEventListener('DOMContentLoaded', function () {
-    const els = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window)) {
-      els.forEach(function (el) { el.classList.add('visible'); });
-    } else {
-      const io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); }
-        });
-      }, { threshold: 0.12 });
-      els.forEach(function (el) { io.observe(el); });
-    }
-    document.querySelectorAll('.js-year').forEach(function (el) {
-      el.textContent = new Date().getFullYear();
-    });
-  });
-
-
-  /* -------------------------- manual shipment update -------------------------- */
-
-function manuallyUpdateShipment(trackingNumber, update) {
-    const list = loadShipments();
-
-    const shipment = list.find(function (s) {
-        return s.trackingNumber === String(trackingNumber || '').trim().toUpperCase();
-    });
-
-    if (!shipment) {
-        return {
-            success: false,
-            message: 'Shipment not found.'
-        };
-    }
-
-    if (!update || typeof update !== 'object') {
-        return {
-            success: false,
-            message: 'Invalid shipment update.'
-        };
-    }
-
-    if (update.status) {
-        shipment.status = String(update.status);
-    }
-
-    if (update.location) {
-        shipment.currentLocation = {
-            name: String(update.location.name || 'Location not specified'),
-            lat: Number(update.location.lat) || null,
-            lng: Number(update.location.lng) || null,
-            updatedAt: Date.now()
-        };
-    }
-
-    if (update.routeIndex !== undefined) {
-        const index = Number(update.routeIndex);
-
-        if (
-            Number.isInteger(index) &&
-            shipment.route &&
-            index >= 0 &&
-            index < shipment.route.length
-        ) {
-            shipment.routeIndex = index;
-        }
-    }
-
-    if (update.note) {
-        if (!Array.isArray(shipment.timeline)) {
-            shipment.timeline = [];
-        }
-
-        shipment.timeline.push({
-            stage: shipment.status || 'Shipment Updated',
-            dateTime: Date.now(),
-            location: shipment.currentLocation
-                ? shipment.currentLocation.name
-                : 'Location not specified',
-            note: String(update.note),
-            status: 'current'
-        });
-    }
-
-    shipment.simulated = true;
-    saveShipments(list);
-
-    return {
-        success: true,
-        message: 'Shipment updated successfully.',
-        shipment: shipment
+    const STATE_META = {
+        ACTIVE: { label: 'Tracking Active', badge: 'success' },
+        PAUSED: { label: 'Tracking Paused', badge: 'warning text-dark' },
+        DELIVERED: { label: 'Delivered', badge: 'primary' }
     };
-}
-  /* ------------------------------ exports ------------------------------- */
 
-  window.EZT = {
-    STORAGE_KEY: STORAGE_KEY,
-    TICK_MS: TICK_MS,
-    STAGES: STAGES,
-    STATE_META: STATE_META,
-    CITY_PRESETS: CITY_PRESETS,
-    AMSTERDAM_DAMMAM_ROUTE: AMSTERDAM_DAMMAM_ROUTE,
-    isAmsterdamDammam: isAmsterdamDammam,
-    estimatedArrivalFromDeparture: estimatedArrivalFromDeparture,
-    loadShipments: loadShipments,
-    saveShipments: saveShipments,
-    getShipment: getShipment,
-    upsertShipment: upsertShipment,
-    removeShipment: removeShipment,
-    resetDemoData: resetDemoData,
-    generateTrackingNumber: generateTrackingNumber,
-    formatDate: formatDate,
-    formatDateTime: formatDateTime,
-    timeAgo: timeAgo,
-    toLocalInput: toLocalInput,
-    toDateInput: toDateInput,
-    dateInputToTs: dateInputToTs,
-    escapeHtml: escapeHtml,
-    statusForProgress: statusForProgress,
-    routeProgress: routeProgress,
-    resumeDateLabel: resumeDateLabel,
-    tick: tick,
-    manuallyUpdateShipment: manuallyUpdateShipment
-  };
+
+
+    const CITY_PRESETS = [
+        {
+            name: 'Port of Amsterdam, Netherlands',
+            lat: 52.3765,
+            lng: 4.897
+        },
+        {
+            name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
+            lat: 26.48,
+            lng: 50.1
+        }
+    ];
+
+
+
+    const AMSTERDAM_DAMMAM_ROUTE = [
+        {
+            "name": "Port of Amsterdam",
+            "country": "Netherlands",
+            "lat": 52.3765,
+            "lng": 4.897
+        },
+        {
+            "name": "North Sea",
+            "country": "International waters / bordering countries",
+            "lat": 56.0,
+            "lng": 3.0
+        },
+        {
+            "name": "English Channel",
+            "country": "UK / France",
+            "lat": 50.2,
+            "lng": -1.2
+        },
+        {
+            "name": "Strait of Gibraltar",
+            "country": "Spain / Morocco",
+            "lat": 35.95,
+            "lng": -5.6
+        },
+        {
+            "name": "Mediterranean Sea",
+            "country": "International waters / bordering countries",
+            "lat": 35.0,
+            "lng": 18.0
+        },
+        {
+            "name": "Port Said",
+            "country": "Egypt",
+            "lat": 31.2653,
+            "lng": 32.3019
+        },
+        {
+            "name": "Suez Canal",
+            "country": "Egypt",
+            "lat": 30.5,
+            "lng": 32.3
+        },
+        {
+            "name": "Gulf of Suez",
+            "country": "Egypt",
+            "lat": 28.5,
+            "lng": 33.0
+        },
+        {
+            "name": "Red Sea",
+            "country": "Between Africa and Arabian Peninsula",
+            "lat": 22.0,
+            "lng": 38.0
+        },
+        {
+            "name": "Bab el-Mandeb Strait",
+            "country": "Yemen / Djibouti / Eritrea region",
+            "lat": 12.6,
+            "lng": 43.3
+        },
+        {
+            "name": "Gulf of Aden",
+            "country": "Yemen / Somalia region",
+            "lat": 12.0,
+            "lng": 48.0
+        },
+        {
+            "name": "Arabian Sea",
+            "country": "Indian Ocean region",
+            "lat": 15.0,
+            "lng": 60.0
+        },
+        {
+            "name": "Gulf of Oman",
+            "country": "Oman / Iran region",
+            "lat": 24.0,
+            "lng": 58.0
+        },
+        {
+            "name": "Strait of Hormuz",
+            "country": "Oman / Iran",
+            "lat": 26.5,
+            "lng": 56.5
+        },
+        {
+            "name": "Persian Gulf (Arabian Gulf)",
+            "country": "Regional waters",
+            "lat": 27.5,
+            "lng": 51.5
+        },
+        {
+            "name": "King Abdulaziz Port, Dammam",
+            "country": "Saudi Arabia",
+            "lat": 26.48,
+            "lng": 50.1
+        }
+    ];
+
+    function addCalendarDays(timestamp, days) {
+        const date = new Date(timestamp);
+        date.setDate(date.getDate() + days);
+        return date.getTime();
+    }
+
+    function estimatedArrivalFromDeparture(timestamp) {
+        return addCalendarDays(timestamp, 30);
+    }
+
+    function isAmsterdamDammam(shipment) {
+        return !!shipment &&
+            /amsterdam/i.test(shipment.originCity || '') &&
+            /dammam/i.test(shipment.destinationCity || '') &&
+            /netherlands/i.test(shipment.senderCountry || '') &&
+            /saudi arabia/i.test(shipment.destinationCountry || '');
+    }
+
+
+    function migrateAmsterdamDammam(shipments) {
+        let changed = false;
+
+        const s = shipments.find(function (item) {
+            return item.trackingNumber === 'AGL04220260001';
+        });
+
+        if (s && /amsterdam/i.test(s.originCity || '') &&
+            /saudi arabia/i.test(s.destinationCountry || '') &&
+            (!/dammam/i.test(s.destinationCity || '') ||
+                !s.route ||
+                s.route.length !== AMSTERDAM_DAMMAM_ROUTE.length)) {
+
+            // SENDER LOCATION
+            s.originCity = 'Amsterdam';
+            s.senderCountry = 'Netherlands';
+
+            s.origin = {
+                name: 'Port of Amsterdam, Netherlands',
+                lat: AMSTERDAM_DAMMAM_ROUTE[0].lat,
+                lng: AMSTERDAM_DAMMAM_ROUTE[0].lng
+            };
+
+            // TRANSIT DESTINATION: STRAIT OF HORMUZ
+            s.transitDestination = {
+                name: 'Strait of Hormuz',
+                country: 'Oman / Iran',
+                lat: AMSTERDAM_DAMMAM_ROUTE[13].lat,
+                lng: AMSTERDAM_DAMMAM_ROUTE[13].lng
+            };
+
+            // FINAL DESTINATION
+            s.destinationCity = 'Dammam';
+            s.destinationCountry = 'Saudi Arabia';
+
+            s.destination = {
+                name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
+                lat: AMSTERDAM_DAMMAM_ROUTE[15].lat,
+                lng: AMSTERDAM_DAMMAM_ROUTE[15].lng
+            };
+
+            // COMPLETE SHIPPING ROUTE
+            s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) {
+                return Object.assign({}, point);
+            });
+
+            // CURRENT POSITION: STRAIT OF HORMUZ
+            s.routeIndex = 13;
+
+            const wp = s.route[s.routeIndex];
+
+            s.currentLocation = {
+                name: wp.name,
+                lat: wp.lat,
+                lng: wp.lng,
+                updatedAt: Date.now()
+            };
+
+            // DELIVERY INFORMATION
+            s.estimatedDelivery = estimatedArrivalFromDeparture(
+                s.dateShipped || Date.now()
+            );
+
+            s.status = 'In International Transit';
+            s.holdReason = 'A shipping document requires clarification and verification before the vessel can continue its journey.';
+            s.holdLocation = 'Strait of Hormuz, Oman / Iran';
+            s.holdStatus = 'Documentation Review';
+            s.isOnHold = true;
+
+            changed = true;
+        }
+
+        if (changed) {
+            saveShipments(shipments);
+        }
+
+        return shipments;
+    }
+
+    /* ------------------------------ storage ------------------------------ */
+
+    function loadShipments() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr)) return migrateAmsterdamDammam(arr);
+            }
+        } catch (e) { /* fall through and reseed */ }
+        const seed = defaultShipments();
+        saveShipments(seed);
+        return seed;
+    }
+
+    function saveShipments(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function getShipment(tn) {
+        tn = (tn || '').trim().toUpperCase();
+        return loadShipments().find(function (s) { return s.trackingNumber === tn; }) || null;
+    }
+
+    function upsertShipment(shipment) {
+        const list = loadShipments();
+        const i = list.findIndex(function (s) { return s.trackingNumber === shipment.trackingNumber; });
+        if (i >= 0) list[i] = shipment; else list.push(shipment);
+        saveShipments(list);
+    }
+
+    function removeShipment(tn) {
+        saveShipments(loadShipments().filter(function (s) { return s.trackingNumber !== tn; }));
+    }
+
+    function resetDemoData() {
+        localStorage.removeItem(STORAGE_KEY);
+        return loadShipments();
+    }
+
+    /* ------------------------------ seed data ----------------------------- */
+
+    function defaultShipments() {
+        const now = Date.now();
+        const day = 86400000;
+        const hr = 3600000;
+
+        return [
+            {
+                trackingNumber: 'AGL04220260001',
+                trackingState: 'ACTIVE',
+                status: 'In International Transit',
+                transportMethod: 'Sea',
+                description: 'Sea freight shipment from Amsterdam to King Abdulaziz Port, Dammam (amsterdam tracking record)',
+                senderCountry: 'Netherlands',
+                destinationCountry: 'Saudi Arabia',
+                originCity: 'Amsterdam',
+                destinationCity: 'Dammam',
+                origin: { name: 'Port of Amsterdam, Netherlands', lat: 52.3765, lng: 4.8970 },
+                destination: { name: 'King Abdulaziz Port, Dammam, Saudi Arabia', lat: 26.4800, lng: 50.1000 },
+                route: AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); }),
+                routeIndex: 5,
+                currentLocation: { name: 'Port Said', lat: 31.2653, lng: 32.3019, updatedAt: now - 3 * hr },
+                dateShipped: now - 5 * day,
+                estimatedDelivery: estimatedArrivalFromDeparture(now - 5 * day),
+                pauseInfo: null,
+                simulated: true,
+                timeline: [
+                    { stage: 'Shipment Registered', dateTime: now - 6 * day, location: 'Amsterdam, Netherlands', note: 'Amsterdam shipment record created', status: 'completed' },
+                    { stage: 'Package Received', dateTime: now - 5 * day - 8 * hr, location: 'Port of Amsterdam', note: 'Cargo received at origin port', status: 'completed' },
+                    { stage: 'Departed Origin Country', dateTime: now - 5 * day, location: 'Port of Amsterdam', note: 'Departure date used to calculate the approximate 30-day delivery estimate', status: 'completed' },
+                    { stage: 'In International Transit', dateTime: now - 3 * hr, location: 'Port Said, Egypt', note: 'Illustrative milestone. Route position is simulated, not live vessel tracking.', status: 'current' }
+                ]
+            },
+        ];
+    }
+
+    /* ------------------------------ helpers ------------------------------- */
+
+    function generateTrackingNumber() {
+        const time = String(Date.now()).slice(-7);
+        const rand = String(Math.floor(100 + Math.random() * 900));
+        return 'AGL' + time + rand; // e.g. AGL04220260001 (13 chars)
+    }
+
+    function formatDate(ts) {
+        if (!ts) return '—';
+        return new Date(ts).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function formatDateTime(ts) {
+        if (!ts) return '—';
+        return new Date(ts).toLocaleString('en-US', {
+            year: 'numeric', month: 'short', day: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    function timeAgo(ts) {
+        if (!ts) return '—';
+        const diff = Date.now() - ts;
+        const abs = Math.abs(diff);
+        const min = Math.floor(abs / 60000);
+        if (min < 1) return 'just now';
+        if (min < 60) return min + ' min ago';
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return hr + ' hr ago';
+        const d = Math.floor(hr / 24);
+        if (d === 1) return 'yesterday';
+        return d + ' days ago';
+    }
+
+    /* Convert a timestamp to a value for <input type="datetime-local"> */
+    function toLocalInput(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+            'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    /* Convert a timestamp to a value for <input type="date"> */
+    function toDateInput(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+
+    function dateInputToTs(value, endOfDay) {
+        if (!value) return null;
+        const d = new Date(value + (endOfDay ? 'T23:59:59' : 'T12:00:00'));
+        return isNaN(d.getTime()) ? null : d.getTime();
+    }
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function statusForProgress(s) {
+        if (s.trackingState === 'DELIVERED') return 'Delivered';
+        if (!s.route || s.route.length < 2) return s.status || 'Processing at Origin Country';
+        if (s.routeIndex <= 0) return 'Processing at Origin Country';
+        if (s.routeIndex >= s.route.length - 1) return 'Arrived at Destination Country';
+        return 'In International Transit';
+    }
+
+    function routeProgress(s) {
+        if (!s.route || s.route.length < 2) return 0;
+        return Math.round((s.routeIndex / (s.route.length - 1)) * 100);
+    }
+
+    function resumeDateLabel(pauseInfo) {
+        if (!pauseInfo) return '';
+        if (!pauseInfo.resumeDate) return 'Indefinite — no resume date set';
+        return 'Expected to resume: ' + formatDate(pauseInfo.resumeDate);
+    }
+
+
+    /* ------------------------------ manual tracking ------------------------------ */
+
+    // Automatic movement is disabled.
+    // Shipment locations and milestones change only when an administrator
+    // manually updates the shipment through the admin dashboard.
+
+    function tick() {
+        return false;
+    }
+    /* ------------------------- scroll reveal ------------------------------ */
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const els = document.querySelectorAll('.reveal');
+        if (!('IntersectionObserver' in window)) {
+            els.forEach(function (el) { el.classList.add('visible'); });
+        } else {
+            const io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); }
+                });
+            }, { threshold: 0.12 });
+            els.forEach(function (el) { io.observe(el); });
+        }
+        document.querySelectorAll('.js-year').forEach(function (el) {
+            el.textContent = new Date().getFullYear();
+        });
+    });
+
+
+    /* -------------------------- manual shipment update -------------------------- */
+
+    function manuallyUpdateShipment(trackingNumber, update) {
+        const list = loadShipments();
+
+        const shipment = list.find(function (s) {
+            return s.trackingNumber === String(trackingNumber || '').trim().toUpperCase();
+        });
+
+        if (!shipment) {
+            return {
+                success: false,
+                message: 'Shipment not found.'
+            };
+        }
+
+        if (!update || typeof update !== 'object') {
+            return {
+                success: false,
+                message: 'Invalid shipment update.'
+            };
+        }
+
+        if (update.status) {
+            shipment.status = String(update.status);
+        }
+
+        if (update.location) {
+            shipment.currentLocation = {
+                name: String(update.location.name || 'Location not specified'),
+                lat: Number(update.location.lat) || null,
+                lng: Number(update.location.lng) || null,
+                updatedAt: Date.now()
+            };
+        }
+
+        if (update.routeIndex !== undefined) {
+            const index = Number(update.routeIndex);
+
+            if (
+                Number.isInteger(index) &&
+                shipment.route &&
+                index >= 0 &&
+                index < shipment.route.length
+            ) {
+                shipment.routeIndex = index;
+            }
+        }
+
+        if (update.note) {
+            if (!Array.isArray(shipment.timeline)) {
+                shipment.timeline = [];
+            }
+
+            shipment.timeline.push({
+                stage: shipment.status || 'Shipment Updated',
+                dateTime: Date.now(),
+                location: shipment.currentLocation
+                    ? shipment.currentLocation.name
+                    : 'Location not specified',
+                note: String(update.note),
+                status: 'current'
+            });
+        }
+
+        shipment.simulated = true;
+        saveShipments(list);
+
+        return {
+            success: true,
+            message: 'Shipment updated successfully.',
+            shipment: shipment
+        };
+    }
+    /* ------------------------------ exports ------------------------------- */
+
+    window.EZT = {
+        STORAGE_KEY: STORAGE_KEY,
+        TICK_MS: TICK_MS,
+        STAGES: STAGES,
+        STATE_META: STATE_META,
+        CITY_PRESETS: CITY_PRESETS,
+        AMSTERDAM_DAMMAM_ROUTE: AMSTERDAM_DAMMAM_ROUTE,
+        isAmsterdamDammam: isAmsterdamDammam,
+        estimatedArrivalFromDeparture: estimatedArrivalFromDeparture,
+        loadShipments: loadShipments,
+        saveShipments: saveShipments,
+        getShipment: getShipment,
+        upsertShipment: upsertShipment,
+        removeShipment: removeShipment,
+        resetDemoData: resetDemoData,
+        generateTrackingNumber: generateTrackingNumber,
+        formatDate: formatDate,
+        formatDateTime: formatDateTime,
+        timeAgo: timeAgo,
+        toLocalInput: toLocalInput,
+        toDateInput: toDateInput,
+        dateInputToTs: dateInputToTs,
+        escapeHtml: escapeHtml,
+        statusForProgress: statusForProgress,
+        routeProgress: routeProgress,
+        resumeDateLabel: resumeDateLabel,
+        tick: tick,
+        manuallyUpdateShipment: manuallyUpdateShipment
+    };
 })();
