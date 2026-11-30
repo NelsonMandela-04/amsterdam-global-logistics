@@ -315,54 +315,72 @@
 
 
 
+function routeCheckpointsHtml(s) {
+    if (!s.route || !s.route.length) return '';
 
-    function routeCheckpointsHtml(s) {
-        if (!s.route || !s.route.length) return '';
+    const current = Math.max(
+        0,
+        Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
+    );
 
-        const current = Math.max(
-            0,
-            Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
-        );
+    // Planned journey days for the 16 route checkpoints.
+    const journeyDays = [
+        1, 3, 5, 7, 9, 11, 13, 15,
+        17, 19, 21, 23, 25, 27, 29, 30
+    ];
 
-        return s.route.map(function (point, index) {
+    return s.route.map(function (point, index) {
 
-            const state =
-                s.trackingState === 'DELIVERED' || index < current
-                    ? 'completed'
-                    : (index === current ? 'current' : 'upcoming');
+        const state =
+            s.trackingState === 'DELIVERED' || index < current
+                ? 'completed'
+                : (index === current ? 'current' : 'upcoming');
 
-            const label =
-                state === 'completed'
-                    ? 'Previously passed'
-                    : (state === 'current'
-                        ? 'Manually reported checkpoint'
-                        : 'Upcoming');
+        const label =
+            state === 'completed'
+                ? 'Previously passed'
+                : (state === 'current'
+                    ? 'Checkpoint'
+                    : 'Upcoming');
 
-            return `
-      <div class="route-checkpoint ${state}">
-        <span class="route-checkpoint-number">
-          ${index + 1}
-        </span>
+        // Use the planned schedule, with a fallback for other route lengths.
+        const day = journeyDays[index] !== undefined
+            ? journeyDays[index]
+            : Math.round(
+                index * 29 / Math.max(s.route.length - 1, 1)
+            ) + 1;
 
-        <div class="route-checkpoint-copy">
-          <div class="route-checkpoint-name">
-            ${E.escapeHtml(point.name)}
-          </div>
+        return `
+            <div class="route-checkpoint ${state}">
+                <span class="route-checkpoint-number">
+                    ${index + 1}
+                </span>
 
-          <div class="route-checkpoint-region">
-            ${E.escapeHtml(point.country || '')}
-          </div>
-        </div>
+                <div class="route-checkpoint-copy">
+                    <div class="route-checkpoint-name">
+                        ${E.escapeHtml(point.name)}
+                    </div>
 
-        <span class="route-checkpoint-state">
-          ${label}
-        </span>
-      </div>
-    `;
+                    <div class="route-checkpoint-region">
+                        ${E.escapeHtml(point.country || '')}
+                    </div>
 
-        }).join('');
-    }
+                    <div class="route-checkpoint-day">
+                        Day ${day}
+                    </div>
+                </div>
 
+                <span class="route-checkpoint-state">
+                    ${label}
+                </span>
+            </div>
+        `;
+
+    }).join('');
+}
+
+
+    
 
     function renderShipment(s) {
         currentTn = s.trackingNumber;

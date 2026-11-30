@@ -1186,3 +1186,26 @@ h5,
 .transit-map-label::before {
     border-top-color: #c2410c;
 }
+
+
+.route-checkpoint-day {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 9px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.route-checkpoint.completed .route-checkpoint-day {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.route-checkpoint.current .route-checkpoint-day {
+    background: #fff7ed;
+    color: #c2410c;
+}

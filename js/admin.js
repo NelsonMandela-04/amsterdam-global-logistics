@@ -50,15 +50,15 @@
       const updated = s.currentLocation && s.currentLocation.updatedAt;
       return '' +
         '<tr>' +
-          '<td class="ps-4"><span class="tn-code">' + E.escapeHtml(s.trackingNumber) + '</span></td>' +
-          '<td><span class="small">' + E.escapeHtml(s.originCity) + ', ' + E.escapeHtml(s.senderCountry) +
-            ' <i class="bi bi-arrow-right mx-1 text-muted"></i> ' +
-            E.escapeHtml(s.destinationCity) + ', ' + E.escapeHtml(s.destinationCountry) + '</span></td>' +
-          '<td><span class="badge text-bg-light border">' + E.escapeHtml(s.transportMethod) + '</span></td>' +
-          '<td><span class="badge ' + badgeCls + dark + ' badge-state">' + meta.label + '</span>' +
-            '<div class="small text-muted-ez mt-1">' + E.escapeHtml(s.status) + '</div></td>' +
-          '<td class="small text-muted-ez text-nowrap">' + (updated ? E.timeAgo(updated) : '—') + '</td>' +
-          '<td class="text-end pe-4">' + actionButtons(s) + '</td>' +
+        '<td class="ps-4"><span class="tn-code">' + E.escapeHtml(s.trackingNumber) + '</span></td>' +
+        '<td><span class="small">' + E.escapeHtml(s.originCity) + ', ' + E.escapeHtml(s.senderCountry) +
+        ' <i class="bi bi-arrow-right mx-1 text-muted"></i> ' +
+        E.escapeHtml(s.destinationCity) + ', ' + E.escapeHtml(s.destinationCountry) + '</span></td>' +
+        '<td><span class="badge text-bg-light border">' + E.escapeHtml(s.transportMethod) + '</span></td>' +
+        '<td><span class="badge ' + badgeCls + dark + ' badge-state">' + meta.label + '</span>' +
+        '<div class="small text-muted-ez mt-1">' + E.escapeHtml(s.status) + '</div></td>' +
+        '<td class="small text-muted-ez text-nowrap">' + (updated ? E.timeAgo(updated) : '—') + '</td>' +
+        '<td class="text-end pe-4">' + actionButtons(s) + '</td>' +
         '</tr>';
     }).join('');
   }
@@ -123,8 +123,15 @@
           ? E.AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); })
           : [{ name: origin.name, lat: origin.lat, lng: origin.lng }, { name: dest.name, lat: dest.lat, lng: dest.lng }];
       })(),
-      routeIndex: 0,
-      currentLocation: { name: origin.name, lat: origin.lat, lng: origin.lng, updatedAt: now },
+      // routeIndex: 0,
+      // currentLocation: { name: origin.name, lat: origin.lat, lng: origin.lng, updatedAt: now },
+      routeIndex: 13,
+      currentLocation: {
+        name: 'Strait of Hormuz',
+        lat: 26.5,
+        lng: 56.5,
+        updatedAt: Date.now()
+      },
       dateShipped: E.dateInputToTs($('c-dateShipped').value) || now,
       estimatedDelivery: E.dateInputToTs($('c-estimated').value, true) ||
         (E.isAmsterdamDammam({
@@ -274,16 +281,16 @@
       const isCurrent = ev.status === 'current';
       return '' +
         '<div class="d-flex justify-content-between align-items-start gap-2 p-2 rounded-3 border" style="border-color: var(--ez-border) !important;">' +
-          '<div class="small">' +
-            '<div class="fw-semibold" style="color: var(--ez-navy);">' + E.escapeHtml(ev.stage) +
-              (isCurrent ? ' <span class="badge text-bg-warning badge-state text-dark ms-1">Current</span>' : '') + '</div>' +
-            '<div class="text-muted-ez">' + E.formatDateTime(ev.dateTime) + (ev.location ? ' · ' + E.escapeHtml(ev.location) : '') + '</div>' +
-            (ev.note ? '<div class="text-muted-ez fst-italic">' + E.escapeHtml(ev.note) + '</div>' : '') +
-          '</div>' +
-          '<div class="btn-group btn-group-sm flex-shrink-0">' +
-            '<button class="btn btn-ez-outline" data-ev-current="' + E.escapeHtml(ev.stage) + '|' + ev.dateTime + '" title="Mark as current milestone"><i class="bi bi-geo-alt"></i></button>' +
-            '<button class="btn btn-outline-danger" data-ev-del="' + E.escapeHtml(ev.stage) + '|' + ev.dateTime + '" title="Delete event"><i class="bi bi-x-lg"></i></button>' +
-          '</div>' +
+        '<div class="small">' +
+        '<div class="fw-semibold" style="color: var(--ez-navy);">' + E.escapeHtml(ev.stage) +
+        (isCurrent ? ' <span class="badge text-bg-warning badge-state text-dark ms-1">Current</span>' : '') + '</div>' +
+        '<div class="text-muted-ez">' + E.formatDateTime(ev.dateTime) + (ev.location ? ' · ' + E.escapeHtml(ev.location) : '') + '</div>' +
+        (ev.note ? '<div class="text-muted-ez fst-italic">' + E.escapeHtml(ev.note) + '</div>' : '') +
+        '</div>' +
+        '<div class="btn-group btn-group-sm flex-shrink-0">' +
+        '<button class="btn btn-ez-outline" data-ev-current="' + E.escapeHtml(ev.stage) + '|' + ev.dateTime + '" title="Mark as current milestone"><i class="bi bi-geo-alt"></i></button>' +
+        '<button class="btn btn-outline-danger" data-ev-del="' + E.escapeHtml(ev.stage) + '|' + ev.dateTime + '" title="Delete event"><i class="bi bi-x-lg"></i></button>' +
+        '</div>' +
         '</div>';
     }).join('') || '<p class="text-muted-ez small">No events yet.</p>';
   }
@@ -330,128 +337,128 @@
     renderTimelineEditor();
   });
 
-  
-function renderRouteEditor() {
-  const wps = editing.route || [];
 
-  $('e-routeList').innerHTML = wps.map(function (w, i) {
-    const label = i === 0
-      ? 'Origin'
-      : (i === wps.length - 1 ? 'Destination' : 'Waypoint ' + i);
+  function renderRouteEditor() {
+    const wps = editing.route || [];
 
-    const isCurrent = i === Number(editing.routeIndex || 0);
+    $('e-routeList').innerHTML = wps.map(function (w, i) {
+      const label = i === 0
+        ? 'Origin'
+        : (i === wps.length - 1 ? 'Destination' : 'Waypoint ' + i);
 
-    return '' +
-      '<div class="d-flex justify-content-between align-items-center gap-2 p-2 rounded-3 border mb-2" ' +
-      'style="border-color:' + (isCurrent ? '#0d6efd' : 'var(--ez-border)') + ' !important;' +
-      (isCurrent ? 'background:rgba(13,110,253,.06);' : '') + '">' +
+      const isCurrent = i === Number(editing.routeIndex || 0);
+
+      return '' +
+        '<div class="d-flex justify-content-between align-items-center gap-2 p-2 rounded-3 border mb-2" ' +
+        'style="border-color:' + (isCurrent ? '#0d6efd' : 'var(--ez-border)') + ' !important;' +
+        (isCurrent ? 'background:rgba(13,110,253,.06);' : '') + '">' +
 
         '<div class="small flex-grow-1">' +
-          '<span class="badge text-bg-light border me-2">' + label + '</span>' +
-          '<span class="fw-semibold" style="color:var(--ez-navy);">' +
-            E.escapeHtml(w.name) +
-          '</span>' +
-          '<div class="text-muted-ez mt-1">' +
-            E.escapeHtml(w.country || '') +
-            ' · ' + Number(w.lat).toFixed(4) +
-            ', ' + Number(w.lng).toFixed(4) +
-          '</div>' +
-          (isCurrent
-            ? '<span class="badge text-bg-primary mt-1">Current checkpoint</span>'
-            : '') +
+        '<span class="badge text-bg-light border me-2">' + label + '</span>' +
+        '<span class="fw-semibold" style="color:var(--ez-navy);">' +
+        E.escapeHtml(w.name) +
+        '</span>' +
+        '<div class="text-muted-ez mt-1">' +
+        E.escapeHtml(w.country || '') +
+        ' · ' + Number(w.lat).toFixed(4) +
+        ', ' + Number(w.lng).toFixed(4) +
+        '</div>' +
+        (isCurrent
+          ? '<span class="badge text-bg-primary mt-1">Current checkpoint</span>'
+          : '') +
         '</div>' +
 
         '<div class="btn-group btn-group-sm flex-shrink-0">' +
-          '<button class="btn btn-ez-outline" data-wp-current="' + i + '" ' +
-            (isCurrent ? 'disabled' : '') +
-            ' title="Set as current location">' +
-            '<i class="bi bi-geo-alt"></i>' +
-          '</button>' +
+        '<button class="btn btn-ez-outline" data-wp-current="' + i + '" ' +
+        (isCurrent ? 'disabled' : '') +
+        ' title="Set as current location">' +
+        '<i class="bi bi-geo-alt"></i>' +
+        '</button>' +
 
-          '<button class="btn btn-outline-danger" data-wp-del="' + i + '" ' +
-            (wps.length <= 2 ? 'disabled' : '') +
-            ' title="Delete waypoint">' +
-            '<i class="bi bi-x-lg"></i>' +
-          '</button>' +
+        '<button class="btn btn-outline-danger" data-wp-del="' + i + '" ' +
+        (wps.length <= 2 ? 'disabled' : '') +
+        ' title="Delete waypoint">' +
+        '<i class="bi bi-x-lg"></i>' +
+        '</button>' +
         '</div>' +
 
-      '</div>';
-  }).join('') || '<p class="text-muted-ez small">No route checkpoints.</p>';
+        '</div>';
+    }).join('') || '<p class="text-muted-ez small">No route checkpoints.</p>';
 
-  $('e-routeList').dataset.activeIdx = editing.routeIndex;
-}
-
-
-function setRouteCheckpoint(index) {
-  if (!editing || !Array.isArray(editing.route)) return;
-
-  if (index < 0 || index >= editing.route.length) return;
-
-  const point = editing.route[index];
-  const now = Date.now();
-
-  editing.routeIndex = index;
-
-  editing.currentLocation = {
-    name: point.name,
-    lat: Number(point.lat),
-    lng: Number(point.lng),
-    updatedAt: now
-  };
-
-  // Keep the editable current-location fields synchronized.
-  $('e-curName').value = point.name;
-  $('e-curLat').value = point.lat;
-  $('e-curLng').value = point.lng;
-
-  editing.status = E.statusForProgress(editing);
-
-  $('e-statusText').value = editing.status;
-
-  renderRouteEditor();
-}
-
-
- 
-$('e-routeList').addEventListener('click', function (ev) {
-
-  const currentBtn = ev.target.closest('button[data-wp-current]');
-  const deleteBtn = ev.target.closest('button[data-wp-del]');
-
-  if (currentBtn) {
-    const index = Number(currentBtn.dataset.wpCurrent);
-
-    setRouteCheckpoint(index);
-    return;
+    $('e-routeList').dataset.activeIdx = editing.routeIndex;
   }
 
-  if (deleteBtn) {
-    const index = Number(deleteBtn.dataset.wpDel);
 
-    if (!editing.route || editing.route.length <= 2) return;
+  function setRouteCheckpoint(index) {
+    if (!editing || !Array.isArray(editing.route)) return;
 
-    if (!Number.isInteger(index)) return;
+    if (index < 0 || index >= editing.route.length) return;
 
-    const oldCurrentIndex = Number(editing.routeIndex || 0);
+    const point = editing.route[index];
+    const now = Date.now();
 
-    editing.route.splice(index, 1);
+    editing.routeIndex = index;
 
-    let newCurrentIndex = oldCurrentIndex;
+    editing.currentLocation = {
+      name: point.name,
+      lat: Number(point.lat),
+      lng: Number(point.lng),
+      updatedAt: now
+    };
 
-    if (index < oldCurrentIndex) {
-      newCurrentIndex--;
-    } else if (index === oldCurrentIndex) {
-      newCurrentIndex = Math.min(index, editing.route.length - 1);
+    // Keep the editable current-location fields synchronized.
+    $('e-curName').value = point.name;
+    $('e-curLat').value = point.lat;
+    $('e-curLng').value = point.lng;
+
+    editing.status = E.statusForProgress(editing);
+
+    $('e-statusText').value = editing.status;
+
+    renderRouteEditor();
+  }
+
+
+
+  $('e-routeList').addEventListener('click', function (ev) {
+
+    const currentBtn = ev.target.closest('button[data-wp-current]');
+    const deleteBtn = ev.target.closest('button[data-wp-del]');
+
+    if (currentBtn) {
+      const index = Number(currentBtn.dataset.wpCurrent);
+
+      setRouteCheckpoint(index);
+      return;
     }
 
-    newCurrentIndex = Math.max(
-      0,
-      Math.min(newCurrentIndex, editing.route.length - 1)
-    );
+    if (deleteBtn) {
+      const index = Number(deleteBtn.dataset.wpDel);
 
-    setRouteCheckpoint(newCurrentIndex);
-  }
-});
+      if (!editing.route || editing.route.length <= 2) return;
+
+      if (!Number.isInteger(index)) return;
+
+      const oldCurrentIndex = Number(editing.routeIndex || 0);
+
+      editing.route.splice(index, 1);
+
+      let newCurrentIndex = oldCurrentIndex;
+
+      if (index < oldCurrentIndex) {
+        newCurrentIndex--;
+      } else if (index === oldCurrentIndex) {
+        newCurrentIndex = Math.min(index, editing.route.length - 1);
+      }
+
+      newCurrentIndex = Math.max(
+        0,
+        Math.min(newCurrentIndex, editing.route.length - 1)
+      );
+
+      setRouteCheckpoint(newCurrentIndex);
+    }
+  });
 
 
   $('btnAddWaypoint').addEventListener('click', function () {
@@ -465,16 +472,16 @@ $('e-routeList').addEventListener('click', function (ev) {
     renderRouteEditor();
   });
 
- 
-$('btnResetRoute').addEventListener('click', function () {
 
-  if (!editing.route || editing.route.length < 2) return;
+  $('btnResetRoute').addEventListener('click', function () {
 
-  setRouteCheckpoint(0);
+    if (!editing.route || editing.route.length < 2) return;
 
-  alert('Simulation reset to the origin. Save changes to apply.');
+    setRouteCheckpoint(0);
 
-});
+    alert('Simulation reset to the origin. Save changes to apply.');
+
+  });
 
 
   $('btnSaveEdit').addEventListener('click', function () {
@@ -519,33 +526,33 @@ $('btnResetRoute').addEventListener('click', function () {
       }
     }
 
-if (s.route && s.route.length >= 2) {
+    if (s.route && s.route.length >= 2) {
 
-  const preservePlannedNames =
-    E.isAmsterdamDammam(s) &&
-    s.route.length === E.AMSTERDAM_DAMMAM_ROUTE.length;
+      const preservePlannedNames =
+        E.isAmsterdamDammam(s) &&
+        s.route.length === E.AMSTERDAM_DAMMAM_ROUTE.length;
 
-  s.route[0] = Object.assign({}, s.route[0], {
-    name: preservePlannedNames ? s.route[0].name : s.origin.name,
-    lat: s.origin.lat,
-    lng: s.origin.lng
-  });
+      s.route[0] = Object.assign({}, s.route[0], {
+        name: preservePlannedNames ? s.route[0].name : s.origin.name,
+        lat: s.origin.lat,
+        lng: s.origin.lng
+      });
 
-  const lastIndex = s.route.length - 1;
+      const lastIndex = s.route.length - 1;
 
-  s.route[lastIndex] = Object.assign({}, s.route[lastIndex], {
-    name: preservePlannedNames
-      ? s.route[lastIndex].name
-      : s.destination.name,
-    lat: s.destination.lat,
-    lng: s.destination.lng
-  });
+      s.route[lastIndex] = Object.assign({}, s.route[lastIndex], {
+        name: preservePlannedNames
+          ? s.route[lastIndex].name
+          : s.destination.name,
+        lat: s.destination.lat,
+        lng: s.destination.lng
+      });
 
-  s.routeIndex = Math.max(
-    0,
-    Math.min(Number(s.routeIndex) || 0, lastIndex)
-  );
-}
+      s.routeIndex = Math.max(
+        0,
+        Math.min(Number(s.routeIndex) || 0, lastIndex)
+      );
+    }
 
 
     E.upsertShipment(s);
@@ -561,11 +568,11 @@ if (s.route && s.route.length >= 2) {
     renderAll();
   });
 
-if (typeof E.TICK_MS === 'number' && E.TICK_MS > 0) {
-  setInterval(function () {
-    if (E.tick()) renderAll();
-  }, E.TICK_MS);
-}
+  if (typeof E.TICK_MS === 'number' && E.TICK_MS > 0) {
+    setInterval(function () {
+      if (E.tick()) renderAll();
+    }, E.TICK_MS);
+  }
   /* ================================ init ================================= */
 
   E.STAGES.forEach(function (st) {
