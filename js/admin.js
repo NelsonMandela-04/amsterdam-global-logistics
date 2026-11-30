@@ -123,15 +123,21 @@
           ? E.AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); })
           : [{ name: origin.name, lat: origin.lat, lng: origin.lng }, { name: dest.name, lat: dest.lat, lng: dest.lng }];
       })(),
-      // routeIndex: 0,
-      // currentLocation: { name: origin.name, lat: origin.lat, lng: origin.lng, updatedAt: now },
-      routeIndex: 13,
+      routeIndex: 0,
+
       currentLocation: {
-        name: 'Strait of Hormuz',
-        lat: 26.5,
-        lng: 56.5,
-        updatedAt: Date.now()
+        name: origin.name,
+        lat: origin.lat,
+        lng: origin.lng,
+        updatedAt: now
       },
+      // routeIndex: 13,
+      // currentLocation: {
+      //   name: 'Strait of Hormuz',
+      //   lat: 26.5,
+      //   lng: 56.5,
+      //   updatedAt: Date.now()
+      // },
       dateShipped: E.dateInputToTs($('c-dateShipped').value) || now,
       estimatedDelivery: E.dateInputToTs($('c-estimated').value, true) ||
         (E.isAmsterdamDammam({
