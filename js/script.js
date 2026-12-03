@@ -373,7 +373,7 @@ function migrateAmsterdamDammam(shipments) {
                 destination: { name: 'King Abdulaziz Port, Dammam, Saudi Arabia', lat: 26.4800, lng: 50.1000 },
                 route: AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); }),
                 routeIndex: 5,
-                currentLocation: { name: 'Port Said', lat: 31.2653, lng: 32.3019, updatedAt: now - 3 * hr },
+                currentLocation: { name: 'Strait of Hormuz, Oman / Iran', lat: 26.4800, lng: 50.1000, updatedAt: now - 3 * hr },
                 dateShipped: now - 5 * day,
                 estimatedDelivery: estimatedArrivalFromDeparture(now - 5 * day),
                 pauseInfo: null,
@@ -382,7 +382,7 @@ function migrateAmsterdamDammam(shipments) {
                     { stage: 'Shipment Registered', dateTime: now - 6 * day, location: 'Amsterdam, Netherlands', note: 'Amsterdam shipment record created', status: 'completed' },
                     { stage: 'Package Received', dateTime: now - 5 * day - 8 * hr, location: 'Port of Amsterdam', note: 'Cargo received at origin port', status: 'completed' },
                     { stage: 'Departed Origin Country', dateTime: now - 5 * day, location: 'Port of Amsterdam', note: 'Departure date used to calculate the approximate 30-day delivery estimate', status: 'completed' },
-                    { stage: 'In International Transit', dateTime: now - 3 * hr, location: 'Port Said, Egypt', note: 'Illustrative milestone. Route position is simulated, not live vessel tracking.', status: 'current' }
+                    { stage: 'In International Transit', dateTime: now - 3 * hr, location: 'Strait of Hormuz, Oman / Iran', note: 'Illustrative milestone. Route position is simulated.', status: 'current' }
                 ]
             },
         ];
