@@ -41,17 +41,17 @@
           <form id="trackForm" class="track-box mx-auto d-flex flex-column flex-md-row gap-2">
             <div class="flex-grow-1 d-flex align-items-center">
               <i class="bi bi-upc-scan fs-4 text-muted ms-2 d-none d-sm-block"></i>
-              <input type="text" id="trackInput" class="form-control" placeholder="e.g. AGL04220260001" autocomplete="off" autocapitalize="characters">
+              <input type="text" id="trackInput" class="form-control" placeholder="e.g. " autocomplete="off" autocapitalize="characters">
             </div>
             <button type="submit" class="btn btn-ez-gold px-4 text-nowrap">
               <i class="bi bi-search me-2"></i>Track Shipment
             </button>
           </form>
 
-          <div class="mt-3 d-flex flex-wrap justify-content-center align-items-center gap-2">
+          <!-- <div class="mt-3 d-flex flex-wrap justify-content-center align-items-center gap-2">
             <small class="text-white-50 me-1">Amsterdam tracking numbers:</small>
             <span class="demo-chip" data-demo="AGL04220260001">AGL04220260001</span>
-          </div>
+          </div> -->
 
           <div class="mt-5">
             <div class="card border-0 shadow overflow-hidden">
@@ -105,7 +105,7 @@
           <span id="bannerSub" class="small-lbl mt-1"></span>
         </div>
 
-        <div class="shipment-hold-alert mb-4">
+        <!-- <div class="shipment-hold-alert mb-4">
           <div class="hold-icon">
             <i class="bi bi-exclamation-triangle-fill"></i>
           </div>
@@ -126,9 +126,9 @@
               before the vessel can continue its journey.
             </p>
 
-            <!-- <small>Status: Documentation Review</small> -->
+            <small>Status: Documentation Review</small>
           </div>
-        </div>
+        </div> -->
 
 
 <div class="route-overview mb-4">
@@ -148,7 +148,7 @@
       <span class="route-tag origin-tag">Origin</span>
     </div>
 
-    <div class="route-connector">
+    <!-- <div class="route-connector">
       <i class="bi bi-arrow-right"></i>
       <span>In Transit</span>
     </div>
@@ -159,9 +159,9 @@
       </div>
       <span class="route-label">CURRENT TRANSIT POINT</span>
       <h5>Strait of Hormuz</h5>
-      <p>Oman / Iran</p>
+      <p>Oman / Iran</p> -->
       <!-- <span class="route-tag transit-tag">Documentation Review</span> -->
-    </div>
+    <!-- </div> -->
 
     <div class="route-connector">
       <i class="bi bi-arrow-right"></i>
@@ -310,23 +310,36 @@
   </div>
 </div>
 
+</div>
+
+</div>
 
 
 
+<div class="shipment-hold-alert mb-4">
+          <div class="hold-icon">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+          </div>
 
+          <div>
+            <h5>Shipment Temporarily Paused</h5>
 
+            <p>
+              The shipment is currently awaiting clarification of a required
+              shipping document before transit can continue.
+            </p>
 
+            <strong>Current location:</strong>
+            <span id="holdLocation">Strait of Hormuz, Oman / Iran</span>
 
+            <p id="holdReason" class="mt-2">
+              A shipping document requires clarification and verification
+              before the vessel can continue its journey.
+            </p>
 
-
-
-
-
-
-
-      </div>
-
-    </div>
+            <!-- <small>Status: Documentation Review</small> -->
+          </div>
+        </div>
   </main>
 
   <footer class="footer-ez">
