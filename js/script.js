@@ -157,85 +157,160 @@
     }
 
 
-    function migrateAmsterdamDammam(shipments) {
-        let changed = false;
 
-        const s = shipments.find(function (item) {
-            return item.trackingNumber === 'AGL04220260001';
+function migrateAmsterdamDammam(shipments) {
+    let changed = false;
+
+    const s = shipments.find(function (item) {
+        return item.trackingNumber === 'AGL04220260001';
+    });
+
+    if (!s) return shipments;
+
+    // Preserve the existing shipment information.
+    s.originCity = 'Amsterdam';
+    s.senderCountry = 'Netherlands';
+    s.destinationCity = 'Dammam';
+    s.destinationCountry = 'Saudi Arabia';
+
+    s.origin = {
+        name: 'Port of Amsterdam, Netherlands',
+        lat: AMSTERDAM_DAMMAM_ROUTE[0].lat,
+        lng: AMSTERDAM_DAMMAM_ROUTE[0].lng
+    };
+
+    s.destination = {
+        name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
+        lat: AMSTERDAM_DAMMAM_ROUTE[15].lat,
+        lng: AMSTERDAM_DAMMAM_ROUTE[15].lng
+    };
+
+    // Ensure the complete route is available.
+    if (!Array.isArray(s.route) || s.route.length !== 16) {
+        s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) {
+            return Object.assign({}, point);
         });
-
-        if (s && /amsterdam/i.test(s.originCity || '') &&
-            /saudi arabia/i.test(s.destinationCountry || '') &&
-            (!/dammam/i.test(s.destinationCity || '') ||
-                !s.route ||
-                s.route.length !== AMSTERDAM_DAMMAM_ROUTE.length)) {
-
-            // SENDER LOCATION
-            s.originCity = 'Amsterdam';
-            s.senderCountry = 'Netherlands';
-
-            s.origin = {
-                name: 'Port of Amsterdam, Netherlands',
-                lat: AMSTERDAM_DAMMAM_ROUTE[0].lat,
-                lng: AMSTERDAM_DAMMAM_ROUTE[0].lng
-            };
-
-            // TRANSIT DESTINATION: STRAIT OF HORMUZ
-            s.transitDestination = {
-                name: 'Strait of Hormuz',
-                country: 'Oman / Iran',
-                lat: AMSTERDAM_DAMMAM_ROUTE[13].lat,
-                lng: AMSTERDAM_DAMMAM_ROUTE[13].lng
-            };
-
-            // FINAL DESTINATION
-            s.destinationCity = 'Dammam';
-            s.destinationCountry = 'Saudi Arabia';
-
-            s.destination = {
-                name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
-                lat: AMSTERDAM_DAMMAM_ROUTE[15].lat,
-                lng: AMSTERDAM_DAMMAM_ROUTE[15].lng
-            };
-
-            // COMPLETE SHIPPING ROUTE
-            s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) {
-                return Object.assign({}, point);
-            });
-
-            // CURRENT POSITION: STRAIT OF HORMUZ
-            s.routeIndex = 13;
-
-            const wp = s.route[s.routeIndex];
-
-            s.currentLocation = {
-                name: wp.name,
-                lat: wp.lat,
-                lng: wp.lng,
-                updatedAt: Date.now()
-            };
-
-            // DELIVERY INFORMATION
-            s.estimatedDelivery = estimatedArrivalFromDeparture(
-                s.dateShipped || Date.now()
-            );
-
-            s.status = 'In International Transit';
-            s.holdReason = 'A shipping document requires clarification and verification before the vessel can continue its journey.';
-            s.holdLocation = 'Strait of Hormuz, Oman / Iran';
-            s.holdStatus = 'Documentation Review';
-            s.isOnHold = true;
-
-            changed = true;
-        }
-
-        if (changed) {
-            saveShipments(shipments);
-        }
-
-        return shipments;
+        changed = true;
     }
 
+    // Publish the intended demonstration checkpoint.
+    if (s.routeIndex !== 13) {
+        s.routeIndex = 13;
+        changed = true;
+    }
+
+    const point = s.route[13];
+
+    if (
+        !s.currentLocation ||
+        s.currentLocation.name !== point.name
+    ) {
+        s.currentLocation = {
+            name: point.name,
+            lat: point.lat,
+            lng: point.lng,
+            updatedAt: Date.now()
+        };
+        changed = true;
+    }
+
+    if (s.status !== 'In International Transit') {
+        s.status = 'In International Transit';
+        changed = true;
+    }
+
+    // Preserve existing pause and delivery details.
+    if (changed) {
+        saveShipments(shipments);
+    }
+
+    return shipments;
+}
+
+
+    // function migrateAmsterdamDammam(shipments) {
+    //     let changed = false;
+
+    //     const s = shipments.find(function (item) {
+    //         return item.trackingNumber === 'AGL04220260001';
+    //     });
+
+    //     if (s && /amsterdam/i.test(s.originCity || '') &&
+    //         /saudi arabia/i.test(s.destinationCountry || '') &&
+    //         (!/dammam/i.test(s.destinationCity || '') ||
+    //             !s.route ||
+    //             s.route.length !== AMSTERDAM_DAMMAM_ROUTE.length)) {
+
+    //         // SENDER LOCATION
+    //         s.originCity = 'Amsterdam';
+    //         s.senderCountry = 'Netherlands';
+
+    //         s.origin = {
+    //             name: 'Port of Amsterdam, Netherlands',
+    //             lat: AMSTERDAM_DAMMAM_ROUTE[0].lat,
+    //             lng: AMSTERDAM_DAMMAM_ROUTE[0].lng
+    //         };
+
+    //         // TRANSIT DESTINATION: STRAIT OF HORMUZ
+    //         s.transitDestination = {
+    //             name: 'Strait of Hormuz',
+    //             country: 'Oman / Iran',
+    //             lat: AMSTERDAM_DAMMAM_ROUTE[13].lat,
+    //             lng: AMSTERDAM_DAMMAM_ROUTE[13].lng
+    //         };
+
+    //         // FINAL DESTINATION
+    //         s.destinationCity = 'Dammam';
+    //         s.destinationCountry = 'Saudi Arabia';
+
+    //         s.destination = {
+    //             name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
+    //             lat: AMSTERDAM_DAMMAM_ROUTE[15].lat,
+    //             lng: AMSTERDAM_DAMMAM_ROUTE[15].lng
+    //         };
+
+    //         // COMPLETE SHIPPING ROUTE
+    //         s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) {
+    //             return Object.assign({}, point);
+    //         });
+
+    //         // CURRENT POSITION: STRAIT OF HORMUZ
+    //         s.routeIndex = 13;
+
+    //         const wp = s.route[s.routeIndex];
+
+    //         s.currentLocation = {
+    //             name: wp.name,
+    //             lat: wp.lat,
+    //             lng: wp.lng,
+    //             updatedAt: Date.now()
+    //         };
+
+    //         // DELIVERY INFORMATION
+    //         s.estimatedDelivery = estimatedArrivalFromDeparture(
+    //             s.dateShipped || Date.now()
+    //         );
+
+    //         s.status = 'In International Transit';
+    //         s.holdReason = 'A shipping document requires clarification and verification before the vessel can continue its journey.';
+    //         s.holdLocation = 'Strait of Hormuz, Oman / Iran';
+    //         s.holdStatus = 'Documentation Review';
+    //         s.isOnHold = true;
+
+    //         changed = true;
+    //     }
+
+    //     if (changed) {
+    //         saveShipments(shipments);
+    //     }
+
+    //     return shipments;
+    // }
+
+
+
+
+    
     /* ------------------------------ storage ------------------------------ */
 
     function loadShipments() {
