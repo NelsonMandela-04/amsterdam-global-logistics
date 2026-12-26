@@ -381,6 +381,11 @@
         '<i class="bi bi-geo-alt"></i>' +
         '</button>' +
 
+        '<button class="btn btn-outline-primary" data-wp-edit="' + i + '" ' +
+        'title="Edit checkpoint">' +
+        '<i class="bi bi-pencil"></i>' +
+        '</button>' +
+
         '<button class="btn btn-outline-danger" data-wp-del="' + i + '" ' +
         (wps.length <= 2 ? 'disabled' : '') +
         ' title="Delete waypoint">' +
@@ -424,16 +429,78 @@
     renderRouteEditor();
   }
 
-
-
+  // .....Add the editing functionality for the route list buttons
   $('e-routeList').addEventListener('click', function (ev) {
 
     const currentBtn = ev.target.closest('button[data-wp-current]');
     const deleteBtn = ev.target.closest('button[data-wp-del]');
+    const editBtn = ev.target.closest('button[data-wp-edit]');
+
+    if (editBtn) {
+      const index = Number(editBtn.dataset.wpEdit);
+      const point = editing.route[index];
+
+      if (!point) return;
+
+      const name = prompt('Enter checkpoint name:', point.name);
+      if (name === null || !name.trim()) return;
+
+      const country = prompt('Enter country:', point.country || '');
+      if (country === null) return;
+
+      const code = prompt('Enter port code:', point.code || '');
+      if (code === null) return;
+
+      const lat = parseFloat(prompt('Enter latitude:', point.lat));
+      const lng = parseFloat(prompt('Enter longitude:', point.lng));
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        alert('Please enter valid latitude and longitude coordinates.');
+        return;
+      }
+
+      point.name = name.trim();
+      point.country = country.trim();
+      point.code = code.trim();
+      point.lat = lat;
+      point.lng = lng;
+
+      if (index === 0) {
+        editing.origin = {
+          name: point.name,
+          lat: lat,
+          lng: lng
+        };
+
+        $('e-originName').value = point.name;
+        $('e-originLat').value = lat;
+        $('e-originLng').value = lng;
+      }
+
+      if (index === editing.route.length - 1) {
+        editing.destination = {
+          name: point.name,
+          lat: lat,
+          lng: lng
+        };
+
+        $('e-destName').value = point.name;
+        $('e-destLat').value = lat;
+        $('e-destLng').value = lng;
+      }
+
+      if (index === Number(editing.routeIndex || 0)) {
+        setRouteCheckpoint(index);
+      } else {
+        renderRouteEditor();
+      }
+
+      return;
+    }
 
     if (currentBtn) {
       const index = Number(currentBtn.dataset.wpCurrent);
-
       setRouteCheckpoint(index);
       return;
     }
@@ -442,7 +509,6 @@
       const index = Number(deleteBtn.dataset.wpDel);
 
       if (!editing.route || editing.route.length <= 2) return;
-
       if (!Number.isInteger(index)) return;
 
       const oldCurrentIndex = Number(editing.routeIndex || 0);
@@ -466,28 +532,136 @@
     }
   });
 
+const addWaypointButton = $('btnAddWaypoint');
 
-  $('btnAddWaypoint').addEventListener('click', function () {
-    const name = $('e-wpName').value.trim();
-    const lat = parseFloat($('e-wpLat').value);
-    const lng = parseFloat($('e-wpLng').value);
-    if (!name || isNaN(lat) || isNaN(lng)) { alert('Enter a waypoint name and valid coordinates.'); return; }
-    editing.route = editing.route || [];
-    editing.route.splice(editing.route.length - 1, 0, { name: name, lat: lat, lng: lng }); // insert before destination
-    $('e-wpName').value = ''; $('e-wpLat').value = ''; $('e-wpLng').value = '';
-    renderRouteEditor();
-  });
+if (addWaypointButton) {
+    addWaypointButton.addEventListener('click', function () {
+
+        if (!editing) {
+            alert('Please select a shipment first.');
+            return;
+        }
+
+        const name = $('e-wpName').value.trim();
+        const country = $('e-wpCountry').value.trim();
+        const code = $('e-wpCode').value.trim().toUpperCase();
+        const lat = parseFloat($('e-wpLat').value);
+        const lng = parseFloat($('e-wpLng').value);
+
+        if (!name || !country || !code) {
+            alert('Enter the port name, country and port code.');
+            return;
+        }
+
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng) ||
+            lat < -90 || lat > 90 ||
+            lng < -180 || lng > 180
+        ) {
+            alert('Enter valid latitude and longitude coordinates.');
+            return;
+        }
+
+        editing.route = editing.route || [];
+
+        editing.route.splice(
+            Math.max(editing.route.length - 1, 0),
+            0,
+            { name, country, code, lat, lng }
+        );
+
+        $('e-wpName').value = '';
+        $('e-wpCountry').value = '';
+        $('e-wpCode').value = '';
+        $('e-wpLat').value = '';
+        $('e-wpLng').value = '';
+
+        renderRouteEditor();
+    });
+}
+
+// $('btnAddWaypoint').addEventListener('click', function () {
+
+//     const name = $('e-wpName').value.trim();
+//     const country = $('e-wpCountry').value.trim();
+//     const code = $('e-wpCode').value.trim().toUpperCase();
+//     const lat = parseFloat($('e-wpLat').value);
+//     const lng = parseFloat($('e-wpLng').value);
+
+//     if (!name || !country || !code) {
+//         alert('Enter the port name, country and port code.');
+//         return;
+//     }
+
+//     if (
+//         !Number.isFinite(lat) ||
+//         !Number.isFinite(lng) ||
+//         lat < -90 || lat > 90 ||
+//         lng < -180 || lng > 180
+//     ) {
+//         alert('Enter valid latitude and longitude coordinates.');
+//         return;
+//     }
+
+//     editing.route = editing.route || [];
+
+//     editing.route.splice(
+//         editing.route.length - 1,
+//         0,
+//         {
+//             name: name,
+//             country: country,
+//             code: code,
+//             lat: lat,
+//             lng: lng
+//         }
+//     );
+
+//     $('e-wpName').value = '';
+//     $('e-wpCountry').value = '';
+//     $('e-wpCode').value = '';
+//     $('e-wpLat').value = '';
+//     $('e-wpLng').value = '';
+
+//     renderRouteEditor();
+
+// });
 
 
-  $('btnResetRoute').addEventListener('click', function () {
+  // $('btnAddWaypoint').addEventListener('click', function () {
+  //   const name = $('e-wpName').value.trim();
+  //   const lat = parseFloat($('e-wpLat').value);
+  //   const lng = parseFloat($('e-wpLng').value);
+  //   if (!name || isNaN(lat) || isNaN(lng)) { alert('Enter a waypoint name and valid coordinates.'); return; }
+  //   editing.route = editing.route || [];
+  //   editing.route.splice(editing.route.length - 1, 0, { name: name, lat: lat, lng: lng }); 
+  //   $('e-wpName').value = ''; $('e-wpLat').value = ''; $('e-wpLng').value = '';
+  //   renderRouteEditor();
+  // });
 
-    if (!editing.route || editing.route.length < 2) return;
+  const resetRouteButton = $('btnResetRoute');
 
-    setRouteCheckpoint(0);
+if (resetRouteButton) {
+    resetRouteButton.addEventListener('click', function () {
 
-    alert('Simulation reset to the origin. Save changes to apply.');
+        if (!editing || !editing.route || editing.route.length < 2) return;
 
-  });
+        setRouteCheckpoint(0);
+
+        alert('Simulation reset to the origin. Save changes to apply.');
+    });
+}
+
+  // $('btnResetRoute').addEventListener('click', function () {
+
+  //   if (!editing.route || editing.route.length < 2) return;
+
+  //   setRouteCheckpoint(0);
+
+  //   alert('Simulation reset to the origin. Save changes to apply.');
+
+  // });
 
 
   $('btnSaveEdit').addEventListener('click', function () {

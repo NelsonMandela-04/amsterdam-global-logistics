@@ -25,6 +25,7 @@
     let currentTn = null;
     let lastMapSnapshot = '';
 
+    //route percentage
     function calculateProgress(s) {
         if (!s || !s.route || s.route.length < 2) {
             return 0;
@@ -34,24 +35,29 @@
             return 100;
         }
 
-        const routeIndex = Number(s.routeIndex) || 0;
-
-        // Prevent 100% before the final destination.
-        const currentIndex = Math.max(
+        const routeIndex = Math.max(
             0,
-            Math.min(routeIndex, s.route.length - 2)
+            Math.min(
+                Number(s.routeIndex) || 0,
+                s.route.length - 1
+            )
         );
 
         return Math.round(
-            (currentIndex / (s.route.length - 1)) * 100
+            (routeIndex / (s.route.length - 1)) * 100
         );
     }
+
 
     /* ------------------------------- map --------------------------------- */
 
     function ensureMap() {
         if (map) return;
-        map = L.map('shipmentMap', { scrollWheelZoom: true, worldCopyJump: true });
+        map = L.map('shipmentMap', {
+            scrollWheelZoom: true,
+            worldCopyJump: true
+        }).setView([52.3765, 4.8970], 5);
+        // map = L.map('shipmentMap', { scrollWheelZoom: true, worldCopyJump: true });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 18,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -101,31 +107,48 @@
             return [point.lat, point.lng];
         });
 
-        const routeTransit = route.find(function (point) {
-            return point.name &&
-                point.name.toLowerCase().includes('strait of hormuz');
-        });
+        // ....make the change carefully so the map still displays the complete route, but initially focuses on the current checkpoint.
+        const transit = s.transitDestination || null;
 
-        const transit = s.transitDestination || routeTransit || {
-            name: 'Strait of Hormuz',
-            country: 'Oman / Iran',
-            lat: 26.5,
-            lng: 56.5
-        };
+        const transitLatLng = transit
+            ? [Number(transit.lat), Number(transit.lng)]
+            : null;
 
-        const transitLatLng = [
-            Number(transit.lat) || 26.5,
-            Number(transit.lng) || 56.5
-        ];
+        // const routeTransit = route.find(function (point) {
+        //     return point.name &&
+        //         point.name.toLowerCase().includes('strait of hormuz');
+        // });
 
+        // const transit = s.transitDestination || routeTransit || {
+        //     name: 'Strait of Hormuz',
+        //     country: 'Oman / Iran',
+        //     lat: 26.5,
+        //     lng: 56.5
+        // };
+
+        // const transitLatLng = [
+        //     Number(transit.lat) || 26.5,
+        //     Number(transit.lng) || 56.5
+        // ];
+
+        // ....Update the map snapshot to determine if we need to redraw the map. This prevents unnecessary redraws when the shipment state hasn't changed.
         const mapSnapshot = JSON.stringify({
             routeIndex: s.routeIndex,
-            currentLat: cur.lat,
-            currentLng: cur.lng,
-            transitLat: transitLatLng[0],
-            transitLng: transitLatLng[1],
+            currentName: cur.name,
+            currentLat: Number(cur.lat),
+            currentLng: Number(cur.lng),
+            transitLat: transitLatLng ? transitLatLng[0] : null,
+            transitLng: transitLatLng ? transitLatLng[1] : null,
             trackingState: s.trackingState
         });
+        // const mapSnapshot = JSON.stringify({
+        //     routeIndex: s.routeIndex,
+        //     currentLat: cur.lat,
+        //     currentLng: cur.lng,
+        //     transitLat: transitLatLng[0],
+        //     transitLng: transitLatLng[1],
+        //     trackingState: s.trackingState
+        // });
 
         if (mapSnapshot === lastMapSnapshot) return;
 
@@ -173,34 +196,68 @@
 
         layers.dest.bindPopup(
             '<strong>Final Destination</strong>' +
-            '<br>King Abdulaziz Port' +
-            '<br>Dammam, Saudi Arabia'
+            '<br>Port of Busan' +
+            '<br>South Korea (KRPUS)'
         );
 
-        layers.transit = L.circleMarker(transitLatLng, {
-            radius: 11,
-            color: '#c2410c',
-            fillColor: '#f97316',
-            fillOpacity: 1,
-            weight: 4
-        }).addTo(map);
+        // layers.dest.bindPopup(
+        //     '<strong>Final Destination</strong>' +
+        //     '<br>King Abdulaziz Port' +
+        //     '<br>Dammam, Saudi Arabia'
+        // );
 
-        layers.transit.bindPopup(
-            '<strong>Current Transit Destination</strong>' +
-            '<br>Strait of Hormuz' +
-            '<br>Oman / Iran' +
-            '<br><small>Status: Documentation Review</small>'
-        );
 
-        layers.transit.bindTooltip(
-            'Transit Destination: Strait of Hormuz',
-            {
-                permanent: true,
-                direction: 'top',
-                offset: [0, -12],
-                className: 'transit-map-label'
-            }
-        );
+        // .....the unconditional transit marker
+        if (transitLatLng) {
+            layers.transit = L.circleMarker(transitLatLng, {
+                radius: 11,
+                color: '#c2410c',
+                fillColor: '#f97316',
+                fillOpacity: 1,
+                weight: 4
+            }).addTo(map);
+
+            layers.transit.bindPopup(
+                '<strong>Current Transit Destination</strong>' +
+                '<br>' + E.escapeHtml(transit.name) +
+                '<br>' + E.escapeHtml(transit.country || '')
+            );
+
+            layers.transit.bindTooltip(
+                'Transit Destination: ' + E.escapeHtml(transit.name),
+                {
+                    permanent: true,
+                    direction: 'top',
+                    offset: [0, -12],
+                    className: 'transit-map-label'
+                }
+            );
+        }
+
+        // layers.transit = L.circleMarker(transitLatLng, {
+        //     radius: 11,
+        //     color: '#c2410c',
+        //     fillColor: '#f97316',
+        //     fillOpacity: 1,
+        //     weight: 4
+        // }).addTo(map);
+
+        // layers.transit.bindPopup(
+        //     '<strong>Current Transit Destination</strong>' +
+        //     '<br>Strait of Hormuz' +
+        //     '<br>Oman / Iran' +
+        //     '<br><small>Status: Documentation Review</small>'
+        // );
+
+        // layers.transit.bindTooltip(
+        //     'Transit Destination: Strait of Hormuz',
+        //     {
+        //         permanent: true,
+        //         direction: 'top',
+        //         offset: [0, -12],
+        //         className: 'transit-map-label'
+        //     }
+        // );
 
         layers.waypoints = L.layerGroup().addTo(map);
 
@@ -245,16 +302,41 @@
             '<br>' + E.escapeHtml(cur.name || 'Location unavailable')
         );
 
-        const allMapPoints = routeLatLngs.concat([
-            originLatLng,
-            destLatLng,
-            transitLatLng,
-            curLatLng
-        ]);
+        // ...Focus the map on the current shipment location.
+        // map.setView(curLatLng, 6);
 
-        map.fitBounds(
-            L.latLngBounds(allMapPoints).pad(0.15)
+        // Automatically follow the administrator's selected waypoint.
+        const selectedIndex = Math.max(
+            0,
+            Math.min(Number(s.routeIndex) || 0, route.length - 1)
         );
+
+        const selectedWaypoint = route[selectedIndex];
+
+        if (selectedWaypoint) {
+            map.flyTo(
+                [
+                    Number(selectedWaypoint.lat),
+                    Number(selectedWaypoint.lng)
+                ],
+                7,
+                {
+                    animate: true,
+                    duration: 1.5
+                }
+            );
+        }
+
+        // const allMapPoints = routeLatLngs.concat([
+        //     originLatLng,
+        //     destLatLng,
+        //     transitLatLng,
+        //     curLatLng
+        // ]);
+
+        // map.fitBounds(
+        //     L.latLngBounds(allMapPoints).pad(0.15)
+        // );
 
         setTimeout(function () {
             map.invalidateSize();
@@ -265,8 +347,17 @@
 
 
     /* ----------------------------- rendering ------------------------------ */
+    function setText(id, txt) {
+        const element = document.getElementById(id);
 
-    function setText(id, txt) { document.getElementById(id).textContent = txt; }
+        if (!element) {
+            console.warn('Tracking HTML element not found:', id);
+            return;
+        }
+
+        element.textContent = txt ?? '';
+    }
+    // function setText(id, txt) { document.getElementById(id).textContent = txt; }
 
     function bannerFor(s) {
         const b = document.getElementById('stateBanner');
@@ -315,42 +406,50 @@
 
 
 
-function routeCheckpointsHtml(s) {
-    if (!s.route || !s.route.length) return '';
+    function routeCheckpointsHtml(s) {
+        if (!s.route || !s.route.length) return '';
 
-    const current = Math.max(
-        0,
-        Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
-    );
+        const current = Math.max(
+            0,
+            Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
+        );
 
-    // Planned journey days for the 16 route checkpoints.
-    const journeyDays = [
-        1, 3, 5, 7, 9, 11, 13, 15,
-        17, 19, 21, 23, 25, 27, 29, 30
-    ];
 
-    return s.route.map(function (point, index) {
-
-        const state =
-            s.trackingState === 'DELIVERED' || index < current
-                ? 'completed'
-                : (index === current ? 'current' : 'upcoming');
-
-        const label =
-            state === 'completed'
-                ? 'Previously passed'
-                : (state === 'current'
-                    ? 'Checkpoint'
-                    : 'Upcoming');
-
-        // Use the planned schedule, with a fallback for other route lengths.
-        const day = journeyDays[index] !== undefined
-            ? journeyDays[index]
-            : Math.round(
-                index * 29 / Math.max(s.route.length - 1, 1)
+        // Automatically calculate journey days for any number of checkpoints.
+        const journeyDays = s.route.map(function (_, index) {
+            return Math.round(
+                index * 34 / Math.max(s.route.length - 1, 1)
             ) + 1;
+        });
 
-        return `
+        // Planned journey days for the 16 route checkpoints.
+        // const journeyDays = [
+        //     1, 3, 5, 7, 9, 11, 13, 15,
+        //     17, 19, 21, 23, 25, 27, 29, 30
+        // ];
+
+        return s.route.map(function (point, index) {
+
+            const state =
+                s.trackingState === 'DELIVERED' || index < current
+                    ? 'completed'
+                    : (index === current ? 'current' : 'upcoming');
+
+            const label =
+                state === 'completed'
+                    ? 'Previously passed'
+                    : (state === 'current'
+                        ? 'Checkpoint'
+                        : 'Upcoming');
+
+            // Use the planned schedule, with a fallback for other route lengths.
+            const day = journeyDays[index] !== undefined
+                ? journeyDays[index]
+                : Math.round(
+                    index * 29 / Math.max(s.route.length - 1, 1)
+                ) + 1;
+
+            return `
             <div class="route-checkpoint ${state}">
                 <span class="route-checkpoint-number">
                     ${index + 1}
@@ -376,11 +475,11 @@ function routeCheckpointsHtml(s) {
             </div>
         `;
 
-    }).join('');
-}
+        }).join('');
+    }
 
 
-    
+    // ---search & render  */
 
     function renderShipment(s) {
         currentTn = s.trackingNumber;
@@ -399,9 +498,27 @@ function routeCheckpointsHtml(s) {
         setText('d-description', s.description || '—');
         setText('d-dateShipped', E.formatDate(s.dateShipped));
         setText('d-estimated', E.formatDate(s.estimatedDelivery));
-        setText('d-currentLoc', (s.currentLocation && s.currentLocation.name) || '—');
-        setText('d-updated', E.formatDateTime(s.currentLocation && s.currentLocation.updatedAt) +
-            ' (' + E.timeAgo(s.currentLocation && s.currentLocation.updatedAt) + ')');
+        // Display the currently selected route checkpoint.
+        const currentPoint = s.currentLocation || s.route?.[s.routeIndex];
+
+        const currentLocationName = currentPoint
+            ? currentPoint.name + (currentPoint.code ? ' (' + currentPoint.code + ')' : '')
+            : 'Location not available';
+
+        setText('d-currentLoc', currentLocationName);
+
+        // Display the date and time of the latest location update.
+        const locationUpdatedAt = currentPoint && currentPoint.updatedAt;
+
+        if (locationUpdatedAt) {
+            setText(
+                'd-updated',
+                E.formatDateTime(locationUpdatedAt) +
+                ' (' + E.timeAgo(locationUpdatedAt) + ')'
+            );
+        } else {
+            setText('d-updated', 'Update time not available');
+        }
         setText('d-method', s.transportMethod);
         setText('routeFrom', s.originCity);
         setText('routeTo', s.destinationCity);
