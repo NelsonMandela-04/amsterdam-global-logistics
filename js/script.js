@@ -31,7 +31,7 @@
             lng: 4.897
         },
         {
-            name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
+            name: 'Port of Busan, South Korea',
             lat: 26.48,
             lng: 50.1
         }
@@ -47,55 +47,55 @@ const AMSTERDAM_BUSAN_ROUTE = [
         lat: 52.3765,
         lng: 4.8970
     },
-    {
-        name: 'Port of Rotterdam (NLRTM)',
-        country: 'Netherlands',
-        code: 'NLRTM',
-        lat: 51.9000,
-        lng: 4.4833
-    },
-    {
-        name: 'Port of Southampton (GBSOU)',
-        country: 'United Kingdom',
-        code: 'GBSOU',
-        lat: 50.8965,
-        lng: -1.3968
-    },
-    {
-        name: 'Port of Singapore (SGSIN)',
-        country: 'Singapore',
-        code: 'SGSIN',
-        lat: 1.2640,
-        lng: 103.8400
-    },
-    {
-        name: 'Laem Chabang Port (THLCH)',
-        country: 'Thailand',
-        code: 'THLCH',
-        lat: 13.0833,
-        lng: 100.8833
-    },
-    {
-        name: 'Vung Tau / Cai Mep (VNVUT)',
-        country: 'Vietnam',
-        code: 'VNVUT',
-        lat: 10.3500,
-        lng: 107.0667
-    },
-    {
-        name: 'Port of Hai Phong (VNHPH)',
-        country: 'Vietnam',
-        code: 'VNHPH',
-        lat: 20.8667,
-        lng: 106.6833
-    },
-    {
-        name: 'Yantian Port, Shenzhen (CNYTN)',
-        country: 'China',
-        code: 'CNYTN',
-        lat: 22.5833,
-        lng: 114.2667
-    },
+    // {
+    //     name: 'Port of Rotterdam (NLRTM)',
+    //     country: 'Netherlands',
+    //     code: 'NLRTM',
+    //     lat: 51.9000,
+    //     lng: 4.4833
+    // },
+    // {
+    //     name: 'Port of Southampton (GBSOU)',
+    //     country: 'United Kingdom',
+    //     code: 'GBSOU',
+    //     lat: 50.8965,
+    //     lng: -1.3968
+    // },
+    // {
+    //     name: 'Port of Singapore (SGSIN)',
+    //     country: 'Singapore',
+    //     code: 'SGSIN',
+    //     lat: 1.2640,
+    //     lng: 103.8400
+    // },
+    // {
+    //     name: 'Laem Chabang Port (THLCH)',
+    //     country: 'Thailand',
+    //     code: 'THLCH',
+    //     lat: 13.0833,
+    //     lng: 100.8833
+    // },
+    // {
+    //     name: 'Vung Tau / Cai Mep (VNVUT)',
+    //     country: 'Vietnam',
+    //     code: 'VNVUT',
+    //     lat: 10.3500,
+    //     lng: 107.0667
+    // },
+    // {
+    //     name: 'Port of Hai Phong (VNHPH)',
+    //     country: 'Vietnam',
+    //     code: 'VNHPH',
+    //     lat: 20.8667,
+    //     lng: 106.6833
+    // },
+    // {
+    //     name: 'Yantian Port, Shenzhen (CNYTN)',
+    //     country: 'China',
+    //     code: 'CNYTN',
+    //     lat: 22.5833,
+    //     lng: 114.2667
+    // },
     {
         name: 'Port of Busan (KRPUS)',
         country: 'South Korea',
@@ -105,7 +105,7 @@ const AMSTERDAM_BUSAN_ROUTE = [
     }
 ];
 
-    // const AMSTERDAM_DAMMAM_ROUTE = [
+    // const AMSTERDAM_BUSAN_ROUTE = [
     //     {
     //         "name": "Port of Amsterdam",
     //         "country": "Netherlands",
@@ -197,8 +197,8 @@ const AMSTERDAM_BUSAN_ROUTE = [
     //         "lng": 51.5
     //     },
     //     {
-    //         "name": "King Abdulaziz Port, Dammam",
-    //         "country": "Saudi Arabia",
+    //         "name": "King Abdulaziz Port, Busan",
+    //         "country": "South Korea",
     //         "lat": 26.48,
     //         "lng": 50.1
     //     }
@@ -214,12 +214,12 @@ const AMSTERDAM_BUSAN_ROUTE = [
         return addCalendarDays(timestamp, 30);
     }
 
-    function isAmsterdamDammam(shipment) {
+    function isAmsterdamBusan(shipment) {
         return !!shipment &&
             /amsterdam/i.test(shipment.originCity || '') &&
-            /dammam/i.test(shipment.destinationCity || '') &&
+            /busan/i.test(shipment.destinationCity || '') &&
             /netherlands/i.test(shipment.senderCountry || '') &&
-            /saudi arabia/i.test(shipment.destinationCountry || '');
+            /south korea/i.test(shipment.destinationCountry || '');
     }
 
 
@@ -299,7 +299,7 @@ function migrateAmsterdamBusan(shipments) {
     return shipments;
 }
 
-// function migrateAmsterdamDammam(shipments) {
+// function migrateAmsterdamBusan(shipments) {
 //     let changed = false;
 
 //     const s = shipments.find(function (item) {
@@ -311,24 +311,24 @@ function migrateAmsterdamBusan(shipments) {
 //     // Preserve the existing shipment information.
 //     s.originCity = 'Amsterdam';
 //     s.senderCountry = 'Netherlands';
-//     s.destinationCity = 'Dammam';
-//     s.destinationCountry = 'Saudi Arabia';
+//     s.destinationCity = 'Busan';
+//     s.destinationCountry = 'South Korea';
 
 //     s.origin = {
 //         name: 'Port of Amsterdam, Netherlands',
-//         lat: AMSTERDAM_DAMMAM_ROUTE[0].lat,
-//         lng: AMSTERDAM_DAMMAM_ROUTE[0].lng
+//         lat: AMSTERDAM_BUSAN_ROUTE[0].lat,
+//         lng: AMSTERDAM_BUSAN_ROUTE[0].lng
 //     };
 
 //     s.destination = {
-//         name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
-//         lat: AMSTERDAM_DAMMAM_ROUTE[15].lat,
-//         lng: AMSTERDAM_DAMMAM_ROUTE[15].lng
+//         name: 'King Abdulaziz Port, Busan, South Korea',
+//         lat: AMSTERDAM_BUSAN_ROUTE[8].lat,
+//         lng: AMSTERDAM_BUSAN_ROUTE[8].lng
 //     };
 
 //     // Ensure the complete route is available.
-//     if (!Array.isArray(s.route) || s.route.length !== 16) {
-//         s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) {
+//     if (!Array.isArray(s.route) || s.route.length !== 9) {
+//         s.route = AMSTERDAM_BUSAN_ROUTE.map(function (point) {
 //             return Object.assign({}, point);
 //         });
 //         changed = true;
@@ -369,7 +369,7 @@ function migrateAmsterdamBusan(shipments) {
 // }
 
 
-    // function migrateAmsterdamDammam(shipments) {
+    // function migrateAmsterdamBusan(shipments) {
     //     let changed = false;
 
     //     const s = shipments.find(function (item) {
@@ -377,10 +377,10 @@ function migrateAmsterdamBusan(shipments) {
     //     });
 
     //     if (s && /amsterdam/i.test(s.originCity || '') &&
-    //         /saudi arabia/i.test(s.destinationCountry || '') &&
-    //         (!/dammam/i.test(s.destinationCity || '') ||
+    //         /south korea/i.test(s.destinationCountry || '') &&
+    //         (!/busan/i.test(s.destinationCity || '') ||
     //             !s.route ||
-    //             s.route.length !== AMSTERDAM_DAMMAM_ROUTE.length)) {
+    //             s.route.length !== AMSTERDAM_BUSAN_ROUTE.length)) {
 
     //         // SENDER LOCATION
     //         s.originCity = 'Amsterdam';
@@ -388,30 +388,30 @@ function migrateAmsterdamBusan(shipments) {
 
     //         s.origin = {
     //             name: 'Port of Amsterdam, Netherlands',
-    //             lat: AMSTERDAM_DAMMAM_ROUTE[0].lat,
-    //             lng: AMSTERDAM_DAMMAM_ROUTE[0].lng
+    //             lat: AMSTERDAM_BUSAN_ROUTE[0].lat,
+    //             lng: AMSTERDAM_BUSAN_ROUTE[0].lng
     //         };
 
     //         // TRANSIT DESTINATION: STRAIT OF HORMUZ
     //         s.transitDestination = {
     //             name: 'Strait of Hormuz',
     //             country: 'Oman / Iran',
-    //             lat: AMSTERDAM_DAMMAM_ROUTE[13].lat,
-    //             lng: AMSTERDAM_DAMMAM_ROUTE[13].lng
+    //             lat: AMSTERDAM_BUSAN_ROUTE[13].lat,
+    //             lng: AMSTERDAM_BUSAN_ROUTE[13].lng
     //         };
 
     //         // FINAL DESTINATION
-    //         s.destinationCity = 'Dammam';
-    //         s.destinationCountry = 'Saudi Arabia';
+    //         s.destinationCity = 'Busan';
+    //         s.destinationCountry = 'South Korea';
 
     //         s.destination = {
-    //             name: 'King Abdulaziz Port, Dammam, Saudi Arabia',
-    //             lat: AMSTERDAM_DAMMAM_ROUTE[15].lat,
-    //             lng: AMSTERDAM_DAMMAM_ROUTE[15].lng
+    //             name: 'Port of Busan, South Korea',
+    //             lat: AMSTERDAM_BUSAN_ROUTE[8].lat,
+    //             lng: AMSTERDAM_BUSAN_ROUTE[8].lng
     //         };
 
     //         // COMPLETE SHIPPING ROUTE
-    //         s.route = AMSTERDAM_DAMMAM_ROUTE.map(function (point) {
+    //         s.route = AMSTERDAM_BUSAN_ROUTE.map(function (point) {
     //             return Object.assign({}, point);
     //         });
 
@@ -460,7 +460,7 @@ function migrateAmsterdamBusan(shipments) {
             if (raw) {
                 const arr = JSON.parse(raw);
                 if (Array.isArray(arr)) return migrateAmsterdamBusan(arr);
-                // if (Array.isArray(arr)) return migrateAmsterdamDammam(arr);
+                // if (Array.isArray(arr)) return migrateAmsterdamBusan(arr);
             }
         } catch (e) { /* fall through and reseed */ }
         const seed = defaultShipments();
@@ -572,14 +572,14 @@ function migrateAmsterdamBusan(shipments) {
             //     trackingState: 'ACTIVE',
             //     status: 'In International Transit',
             //     transportMethod: 'Sea',
-            //     description: 'Sea freight shipment from Amsterdam to King Abdulaziz Port, Dammam (amsterdam tracking record)',
+            //     description: 'Sea freight shipment from Amsterdam to King Abdulaziz Port, Busan (amsterdam tracking record)',
             //     senderCountry: 'Netherlands',
-            //     destinationCountry: 'Saudi Arabia',
+            //     destinationCountry: 'South Korea',
             //     originCity: 'Amsterdam',
-            //     destinationCity: 'Dammam',
+            //     destinationCity: 'Busan',
             //     origin: { name: 'Port of Amsterdam, Netherlands', lat: 52.3765, lng: 4.8970 },
-            //     destination: { name: 'King Abdulaziz Port, Dammam, Saudi Arabia', lat: 26.4800, lng: 50.1000 },
-            //     route: AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); }),
+            //     destination: { name: 'King Abdulaziz Port, Busan, South Korea', lat: 26.4800, lng: 50.1000 },
+            //     route: AMSTERDAM_BUSAN_ROUTE.map(function (point) { return Object.assign({}, point); }),
             //     routeIndex: 5,
             //     currentLocation: { name: 'Strait of Hormuz, Oman / Iran', lat: 26.4800, lng: 50.1000, updatedAt: now - 3 * hr },
             //     dateShipped: now - 5 * day,
@@ -793,8 +793,8 @@ function migrateAmsterdamBusan(shipments) {
         STATE_META: STATE_META,
         CITY_PRESETS: CITY_PRESETS,
         AMSTERDAM_BUSAN_ROUTE: AMSTERDAM_BUSAN_ROUTE,
-        // AMSTERDAM_DAMMAM_ROUTE: AMSTERDAM_DAMMAM_ROUTE,
-        isAmsterdamDammam: isAmsterdamDammam,
+        // AMSTERDAM_BUSAN_ROUTE: AMSTERDAM_BUSAN_ROUTE,
+        isAmsterdamBusan: isAmsterdamBusan,
         estimatedArrivalFromDeparture: estimatedArrivalFromDeparture,
         loadShipments: loadShipments,
         saveShipments: saveShipments,

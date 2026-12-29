@@ -203,7 +203,7 @@
         // layers.dest.bindPopup(
         //     '<strong>Final Destination</strong>' +
         //     '<br>King Abdulaziz Port' +
-        //     '<br>Dammam, Saudi Arabia'
+        //     '<br>Busan, South Korea'
         // );
 
 
@@ -405,78 +405,111 @@
     }
 
 
-
-    function routeCheckpointsHtml(s) {
-        if (!s.route || !s.route.length) return '';
-
-        const current = Math.max(
-            0,
-            Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
-        );
-
-
-        // Automatically calculate journey days for any number of checkpoints.
-        const journeyDays = s.route.map(function (_, index) {
-            return Math.round(
-                index * 34 / Math.max(s.route.length - 1, 1)
-            ) + 1;
-        });
-
-        // Planned journey days for the 16 route checkpoints.
-        // const journeyDays = [
-        //     1, 3, 5, 7, 9, 11, 13, 15,
-        //     17, 19, 21, 23, 25, 27, 29, 30
-        // ];
-
-        return s.route.map(function (point, index) {
-
-            const state =
-                s.trackingState === 'DELIVERED' || index < current
-                    ? 'completed'
-                    : (index === current ? 'current' : 'upcoming');
-
-            const label =
-                state === 'completed'
-                    ? 'Previously passed'
-                    : (state === 'current'
-                        ? 'Checkpoint'
-                        : 'Upcoming');
-
-            // Use the planned schedule, with a fallback for other route lengths.
-            const day = journeyDays[index] !== undefined
-                ? journeyDays[index]
-                : Math.round(
-                    index * 29 / Math.max(s.route.length - 1, 1)
-                ) + 1;
-
-            return `
-            <div class="route-checkpoint ${state}">
-                <span class="route-checkpoint-number">
-                    ${index + 1}
-                </span>
-
-                <div class="route-checkpoint-copy">
-                    <div class="route-checkpoint-name">
-                        ${E.escapeHtml(point.name)}
-                    </div>
-
-                    <div class="route-checkpoint-region">
-                        ${E.escapeHtml(point.country || '')}
-                    </div>
-
-                    <div class="route-checkpoint-day">
-                        Day ${day}
-                    </div>
-                </div>
-
-                <span class="route-checkpoint-state">
-                    ${label}
-                </span>
-            </div>
-        `;
-
-        }).join('');
+function routeCheckpointsHtml(s) {
+    if (!s || !Array.isArray(s.route) || s.route.length < 2) {
+        return '<p class="text-muted">Route information unavailable.</p>';
     }
+
+    const origin = s.route[0];
+    const destination = s.route[s.route.length - 1];
+
+    return `
+        <div class="route-checkpoint-item">
+            <div class="route-checkpoint-marker">
+                <i class="bi bi-circle-fill text-success"></i>
+            </div>
+            <div class="route-checkpoint-content">
+                <span class="badge text-bg-success mb-1">Origin</span>
+                <div class="fw-semibold">${E.escapeHtml(origin.name)}</div>
+                <small class="text-muted">${E.escapeHtml(origin.country || '')}</small>
+            </div>
+        </div>
+
+        <div class="route-checkpoint-item">
+            <div class="route-checkpoint-marker">
+                <i class="bi bi-geo-alt-fill text-danger"></i>
+            </div>
+            <div class="route-checkpoint-content">
+                <span class="badge text-bg-danger mb-1">Destination</span>
+                <div class="fw-semibold">${E.escapeHtml(destination.name)}</div>
+                <small class="text-muted">${E.escapeHtml(destination.country || '')}</small>
+            </div>
+        </div>
+    `;
+}
+
+
+    // function routeCheckpointsHtml(s) {
+    //     if (!s.route || !s.route.length) return '';
+
+    //     const current = Math.max(
+    //         0,
+    //         Math.min(Number(s.routeIndex) || 0, s.route.length - 1)
+    //     );
+
+
+    //     // Automatically calculate journey days for any number of checkpoints.
+    //     const journeyDays = s.route.map(function (_, index) {
+    //         return Math.round(
+    //             index * 34 / Math.max(s.route.length - 1, 1)
+    //         ) + 1;
+    //     });
+
+    //     // Planned journey days for the 16 route checkpoints.
+    //     // const journeyDays = [
+    //     //     1, 3, 5, 7, 9, 11, 13, 15,
+    //     //     17, 19, 21, 23, 25, 27, 29, 30
+    //     // ];
+
+    //     return s.route.map(function (point, index) {
+
+    //         const state =
+    //             s.trackingState === 'DELIVERED' || index < current
+    //                 ? 'completed'
+    //                 : (index === current ? 'current' : 'upcoming');
+
+    //         const label =
+    //             state === 'completed'
+    //                 ? 'Previously passed'
+    //                 : (state === 'current'
+    //                     ? 'Checkpoint'
+    //                     : 'Upcoming');
+
+    //         // Use the planned schedule, with a fallback for other route lengths.
+    //         const day = journeyDays[index] !== undefined
+    //             ? journeyDays[index]
+    //             : Math.round(
+    //                 index * 29 / Math.max(s.route.length - 1, 1)
+    //             ) + 1;
+
+    //         return `
+    //         <div class="route-checkpoint ${state}">
+    //             <span class="route-checkpoint-number">
+    //                 ${index + 1}
+    //             </span>
+
+    //             <div class="route-checkpoint-copy">
+    //                 <div class="route-checkpoint-name">
+    //                     ${E.escapeHtml(point.name)}
+    //                 </div>
+
+    //                 <div class="route-checkpoint-region">
+    //                     ${E.escapeHtml(point.country || '')}
+    //                 </div>
+
+    //                 <div class="route-checkpoint-day">
+    //                     Day ${day}
+    //                 </div>
+    //             </div>
+
+    //             <span class="route-checkpoint-state">
+    //                 ${label}
+    //             </span>
+    //         </div>
+    //     `;
+
+    //     }).join('');
+    // }
 
 
     // ---search & render  */

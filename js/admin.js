@@ -119,8 +119,8 @@
           destinationCity: $('c-destCity').value,
           destinationCountry: $('c-destCountry').value
         };
-        return E.isAmsterdamDammam(candidate)
-          ? E.AMSTERDAM_DAMMAM_ROUTE.map(function (point) { return Object.assign({}, point); })
+        return E.isAmsterdamBusan(candidate)
+          ? E.AMSTERDAM_BUSAN_ROUTE.map(function (point) { return Object.assign({}, point); })
           : [{ name: origin.name, lat: origin.lat, lng: origin.lng }, { name: dest.name, lat: dest.lat, lng: dest.lng }];
       })(),
       routeIndex: 0,
@@ -140,7 +140,7 @@
       // },
       dateShipped: E.dateInputToTs($('c-dateShipped').value) || now,
       estimatedDelivery: E.dateInputToTs($('c-estimated').value, true) ||
-        (E.isAmsterdamDammam({
+        (E.isAmsterdamBusan ({
           originCity: $('c-originCity').value, senderCountry: $('c-senderCountry').value,
           destinationCity: $('c-destCity').value, destinationCountry: $('c-destCountry').value
         }) ? E.estimatedArrivalFromDeparture(E.dateInputToTs($('c-dateShipped').value) || now) : (now + 7 * 86400000)),
@@ -678,7 +678,7 @@ if (resetRouteButton) {
     s.destinationCity = $('e-destCity').value;
     s.dateShipped = E.dateInputToTs($('e-dateShipped').value) || s.dateShipped;
     s.estimatedDelivery = E.dateInputToTs($('e-estimated').value, true) || s.estimatedDelivery;
-    if (E.isAmsterdamDammam(s)) {
+    if (E.isAmsterdamBusan(s)) {
       const manuallyEnteredEta = $('e-estimated').value;
       const previousEta = E.toDateInput(old && old.estimatedDelivery);
       const newDeparture = E.dateInputToTs($('e-dateShipped').value) || s.dateShipped;
@@ -709,8 +709,8 @@ if (resetRouteButton) {
     if (s.route && s.route.length >= 2) {
 
       const preservePlannedNames =
-        E.isAmsterdamDammam(s) &&
-        s.route.length === E.AMSTERDAM_DAMMAM_ROUTE.length;
+        E.isAmsterdamBusan(s) &&
+        s.route.length === E.AMSTERDAM_BUSAN_ROUTE.length;
 
       s.route[0] = Object.assign({}, s.route[0], {
         name: preservePlannedNames ? s.route[0].name : s.origin.name,
@@ -773,7 +773,7 @@ if (resetRouteButton) {
       destinationCity: $('c-destCity').value,
       destinationCountry: $('c-destCountry').value
     };
-    if (!E.isAmsterdamDammam(candidate)) return;
+    if (!E.isAmsterdamBusan(candidate)) return;
     const departure = E.dateInputToTs($('c-dateShipped').value) || Date.now();
     $('c-estimated').value = E.toDateInput(E.estimatedArrivalFromDeparture(departure));
   }
@@ -782,15 +782,15 @@ if (resetRouteButton) {
     $(id).addEventListener('change', updateCreateEta);
   });
 
-  // Prefill the create form for the requested Amsterdam-to-Dammam route.
+  // Prefill the create form for the requested Amsterdam-to-Busan route.
   $('c-senderCountry').value = 'Netherlands';
   $('c-originCity').value = 'Amsterdam';
-  $('c-destCountry').value = 'Saudi Arabia';
-  $('c-destCity').value = 'Dammam';
+  $('c-destCountry').value = 'South Korea';
+  $('c-destCity').value = 'Busan';
   $('c-originName').value = 'Port of Amsterdam, Netherlands';
   $('c-originLat').value = '52.3765';
   $('c-originLng').value = '4.8970';
-  $('c-destName').value = 'King Abdulaziz Port, Dammam, Saudi Arabia';
+  $('c-destName').value = 'Port of Busan, South Korea';
   $('c-destLat').value = '26.4800';
   $('c-destLng').value = '50.1000';
   $('c-dateShipped').value = E.toDateInput(Date.now());
